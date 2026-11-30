@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { about, nav, skills } from './data/profile'
 import { useActiveSection } from './hooks/useActiveSection'
 import { useReveal } from './hooks/useReveal'
@@ -10,6 +10,9 @@ import { Experience } from './components/Experience'
 import { Projects } from './components/Projects'
 import { Contact, SiteFooter } from './components/Contact'
 import { JarvisPage } from './components/JarvisPage'
+import { prefersReducedMotion, shouldAutoPlay } from './intro/shouldPlay'
+
+const BuildIntro = lazy(() => import('./intro/BuildIntro'))
 
 const SECTION_IDS = nav.map((n) => n.id)
 
@@ -23,6 +26,18 @@ function PortfolioPage() {
   useSpotlight(pageRef)
   useReveal()
   const active = useActiveSection(SECTION_IDS)
+  const [intro, setIntro] = useState(shouldAutoPlay)
+  const closeIntro = useCallback(() => {
+    // If focus was inside the replay panel, hand it back to the page.
+    const panel = document.querySelector('.bi')
+    const hadFocus = panel?.contains(document.activeElement)
+    setIntro(false)
+    if (hadFocus) {
+      const main = document.getElementById('main')
+      main?.setAttribute('tabindex', '-1')
+      main?.focus({ preventScroll: true })
+    }
+  }, [])
 
   return (
     <div ref={pageRef} className="page">
@@ -60,7 +75,12 @@ function PortfolioPage() {
 
         <Contact />
       </main>
-      <SiteFooter />
+      <SiteFooter onReplay={intro ? undefined : () => setIntro(true)} />
+      {intro && (
+        <Suspense fallback={null}>
+          <BuildIntro onClose={closeIntro} reducedMotion={prefersReducedMotion()} />
+        </Suspense>
+      )}
     </div>
   )
 }

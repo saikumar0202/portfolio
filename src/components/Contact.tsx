@@ -22,7 +22,7 @@ export function Contact() {
   )
 }
 
-export function SiteFooter() {
+export function SiteFooter({ onReplay }: { onReplay?: () => void }) {
   return (
     <footer className="footer container">
       <div className="socials">
@@ -31,6 +31,11 @@ export function SiteFooter() {
         <a className="social" href={`mailto:${profile.email}`} aria-label="Email"><MailIcon size={20} /></a>
       </div>
       <p>Designed &amp; built by {profile.name} · {YEAR}</p>
+      {onReplay && (
+        <button type="button" className="replay-link bi-replay-link" onClick={onReplay}>
+          Watch this page build itself
+        </button>
+      )}
     </footer>
   )
 }
