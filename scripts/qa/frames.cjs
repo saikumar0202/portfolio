@@ -1,10 +1,10 @@
 // Deterministic frames of the intro + handoff pixel diff.
-// Usage: node scripts/qa/frames.cjs <outDir> [width=1440] [height=900] [brief=Minimal] [times=ms,ms,...]
+// Usage: node scripts/qa/frames.cjs <outDir> [width=1440] [height=900] [times=ms,ms,...]
 const { chromium } = require('playwright')
 const fs = require('fs')
 const U = process.env.BASE_URL || 'http://localhost:4173/'
-const [out, vw = 1440, vh = 900, brief = 'Minimal', times = '1000,3000,5000,7500,9500,11500,14000,16500,18500'] = process.argv.slice(2)
-if (!out) throw new Error('usage: frames.cjs <outDir> [width height brief times]')
+const [out, vw = 1440, vh = 900, times = '1000,3000,5000,7500,9500,11500,14000,16500,18500'] = process.argv.slice(2)
+if (!out) throw new Error('usage: frames.cjs <outDir> [width height times]')
 fs.mkdirSync(out, { recursive: true })
 ;(async () => {
   const b = await chromium.launch()
@@ -14,14 +14,13 @@ fs.mkdirSync(out, { recursive: true })
   await p.frameLocator('.bi-window iframe').locator('#top').waitFor()
   const now0 = await p.evaluate(() => Date.now())
   await p.clock.pauseAt(now0 + 20)
-  // Click via the DOM so the mouse never enters the page: a real pointer would leave
-  // :hover on whatever real-page element sits under it after the handoff.
-  if (brief !== 'Minimal') await p.locator(`.bi-brief button:has-text("${brief}")`).evaluate((el) => el.click())
+  // The mouse never enters the page: a real pointer would leave :hover on whatever
+  // real-page element sits under it after the handoff.
   const chapter = require('../../src/intro/build-log.json').chapters.find((c) => c.id === 'v1-build')
-  const briefId = chapter.briefs.find((x) => x.label === brief)?.id
-  const duration = (chapter.runs.find((r) => r.brief === briefId) ?? chapter.runs[0]).durationMs
+  const run = chapter.runs.find((r) => (r.provenance ?? chapter.provenance).kind === 'recorded') ?? chapter.runs[0]
+  const duration = run.durationMs
   let now = 0
-  const tag = `${vw}x${vh}-${brief}`
+  const tag = `${vw}x${vh}-${run.brief}`
   for (const ms of times.split(',').map(Number)) {
     await p.clock.runFor(ms - now); now = ms
     await p.waitForTimeout(120)

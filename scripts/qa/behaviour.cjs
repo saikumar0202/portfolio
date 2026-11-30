@@ -57,10 +57,26 @@ const U = process.env.BASE_URL || 'http://localhost:4173/'
     ok(`${name}: no intro, finished page`, (await p.locator('.bi').count()) === 0)
     await ctx.close()
   }
+  // Phones: no autoplay (portrait <= 767 px, or a landscape phone); Replay and ?intro=on still open it.
+  for (const [name, viewport] of [['phone portrait 375x740', { width: 375, height: 740 }], ['phone landscape 844x390', { width: 844, height: 390 }]]) {
+    ctx = await b.newContext({ viewport, isMobile: true, hasTouch: true }); p = await ctx.newPage(); await p.goto(U); await p.waitForTimeout(800)
+    ok(`${name}: no autoplay, finished page`, (await p.locator('.bi, .bi-shell').count()) === 0 && (await p.evaluate(() => document.querySelector('.page').inert === false)))
+    await ctx.close()
+  }
+  ctx = await b.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true }); p = await ctx.newPage(); await p.goto(U + '?intro=on'); await p.waitForTimeout(800)
+  ok('phone: ?intro=on still forces the intro', (await p.locator('.bi, .bi-shell').count()) === 1)
+  await ctx.close()
+  ctx = await b.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); p = await ctx.newPage(); await p.goto(U); await p.waitForTimeout(800)
+  ok('tablet 768x1024: autoplays as before', (await p.locator('.bi, .bi-shell').count()) === 1)
+  await ctx.close()
   ctx = await b.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true })
-  p = await ctx.newPage(); await p.goto(U)
-  ok('phone: first frame shows name + role, not just Skip', await p.evaluate(() => { const w = document.querySelector('.bi-who'); return !!w && w.getBoundingClientRect().height > 0 && /Sai Kumar Anapuram/.test(w.textContent) }))
+  p = await ctx.newPage(); await p.goto(U); await p.waitForTimeout(800)
+  await p.click('.replay-link')
+  await p.waitForSelector('.bi-who')
+  ok('phone: Replay opens the intro, first frame shows name + role, not just Skip', await p.evaluate(() => { const w = document.querySelector('.bi-who'); return !!w && w.getBoundingClientRect().height > 0 && /Sai Kumar Anapuram/.test(w.textContent) }))
   await p.waitForSelector('.bi-window iframe'); await p.waitForTimeout(2500)
+  ok('phone: intro is full screen', await p.evaluate(() => { const r = document.querySelector('.bi').getBoundingClientRect(); return r.top === 0 && r.left === 0 && r.width === innerWidth && r.height === innerHeight }))
+  ok('phone: résumé button in the intro', await p.evaluate(() => { const a = document.querySelector('.bi > .bi-top .bi-resume'); const r = a?.getBoundingClientRect(); return !!r && r.height >= 44 && r.right <= innerWidth && a.target === '_blank' }))
   const mb = await p.locator('.bi > .bi-top .bi-skip').boundingBox()
   ok('phone: skip top-right', mb.x + mb.width > 375 - 20 && mb.y < 20)
   ok('phone: no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

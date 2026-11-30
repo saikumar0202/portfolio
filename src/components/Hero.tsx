@@ -27,7 +27,15 @@ export function Hero() {
       <aside className="facts card rise d2" aria-label="Quick facts">
         <div className="facts__photo">
           {profile.photo ? (
-            <img src={profile.photo} alt={`Portrait of ${profile.name}`} />
+            // WebP for the card (shown at 222–370 CSS px): 400 px wide at 1×, the full 560 px at 2×,
+            // made from profile.photo (public/photo-<width>.webp; regenerate them if the photo
+            // changes). Density descriptors, not widths, so the pick never depends on the viewport:
+            // the intro's preview of this page changes width and must show the same file at the
+            // handoff. The JPEG stays as the fallback and for the og image / JSON-LD.
+            <picture>
+              <source type="image/webp" srcSet={`${profile.photo.replace(/\.\w+$/, '')}-400.webp 1x, ${profile.photo.replace(/\.\w+$/, '')}-560.webp 2x`} />
+              <img src={profile.photo} alt={`Portrait of ${profile.name}`} width={560} height={699} fetchPriority="high" />
+            </picture>
           ) : (
             <span className="facts__initials" aria-hidden="true">SK</span>
           )}

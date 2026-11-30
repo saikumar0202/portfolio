@@ -1,7 +1,7 @@
 // Who this is and what is playing, plus Résumé and Skip: the same markup in the first-frame
 // shell (main bundle, App.tsx) and in the intro's top bar, so it is on screen from frame one
 // and does not move when the intro chunk takes over. Styles live in styles.css (main bundle).
-import type { ReactNode, Ref } from 'react'
+import type { Ref } from 'react'
 import { profile } from '../data/profile'
 
 export function IntroWho() {
@@ -32,12 +32,11 @@ export function IntroActions({ onSkip, skipRef, done = false, autoFocus }: Actio
   )
 }
 
-/** The intro's top bar; `middle` is the brief toggle (absent in the first-frame shell). */
-export function IntroTop({ middle, ...actions }: ActionsProps & { middle?: ReactNode }) {
+/** The top bar: identical in the first-frame shell and in the intro. */
+export function IntroTop(actions: ActionsProps) {
   return (
     <div className="bi-top">
       <IntroWho />
-      {middle}
       <IntroActions {...actions} />
     </div>
   )

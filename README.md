@@ -17,7 +17,8 @@ npm run preview   # serve the production build
 | --- | --- |
 | All text — intro, experience, projects, skills, links | `src/data/profile.ts` |
 | Accent colour (re-themes the whole site) | `--accent` in `src/styles.css` |
-| Your photo | Put `photo.jpg` in `public/`, then set `photo: '/photo.jpg'` in `profile.ts` |
+| Your photo | Put `photo.jpg` in `public/` (4:5), set `photo` in `profile.ts`, and regenerate the WebP sizes the hero uses: `public/photo-400.webp` (1×) and `photo-560.webp` (2×) (same name + `-<width>.webp`) |
+| Fonts | Self-hosted in `public/fonts/` (latin subset, OFL licences alongside), declared at the top of `src/styles.css`, the two critical files preloaded in `index.html` |
 | Résumé PDF | Replace `public/Sai_Kumar_Anapuram_Resume.pdf` (keep the name, or update `resume` in `profile.ts`) |
 | Page title / SEO / social preview | `index.html` |
 
@@ -29,7 +30,7 @@ src/
   components/            Header, Hero, Section, Experience, Projects, Contact, Tags, Icons
   hooks/                 useSpotlight (cursor glow), useActiveSection (nav), useReveal (scroll fade-in)
   styles.css             tokens + all styles
-public/                  favicon, résumé PDF
+public/                  favicon, résumé PDF, photo (+ WebP sizes), fonts/
 ```
 
 ## Notes
@@ -69,9 +70,11 @@ overlay is removed.
   Every intro control is at least 44 px tall.
 - Each run carries plain-English **captions** ("7 builder agents build the sections in parallel",
   "Reviewers check speed, accessibility and security on desktop, tablet and phone", ...) shown in the
-  strip; the agents' own messages stay underneath, unchanged (the Minimal run's are real).
-- No autoplay with `?intro=off`, a deep link (`/#projects`), `prefers-reduced-motion`, or a
-  second visit in the same session. `?intro=on` forces it. **Replay the build** in the footer replays it.
+  strip; the agents' own (real, recorded) messages stay underneath, unchanged.
+- The intro shows only the real recorded run; there is no simulated run and no brief toggle.
+- No autoplay with `?intro=off`, a deep link (`/#projects`), `prefers-reduced-motion`, on a phone
+  (`(max-width: 767px)`, or a landscape phone: `(pointer: coarse) and (max-height: 500px)`; phones
+  get the finished page at once), or a second visit in the same session. `?intro=on` forces it. **Replay the build** in the footer replays it.
 - The preview is a same-origin iframe of `/?intro=off` (so `vercel.json` allows `SAMEORIGIN` framing only).
   Build effects are CSS injected into that copy; the portfolio components have no build-mode code.
 - Motion is deliberately calm: the camera only moves between phases or section stops (800 ms
@@ -94,11 +97,11 @@ overlay is removed.
 | Autoplay rules | `src/intro/shouldPlay.ts` |
 | First-frame shell and top bar (who + caption, Résumé, Skip) | `IntroShell` in `src/App.tsx`, `src/intro/IntroHeader.tsx` (shared with the intro), `.bi-top` / `.bi-who` / `.bi-skip` in `src/styles.css` |
 | Real-run converter (capture → replay data) | `scripts/capture-to-build-log.mjs`, capture in `recordings/v1-minimal/` |
-| Simulated data generator, shared choreography + motion rules | `scripts/make-placeholder-log.mjs`, `scripts/lib/placeholder.mjs` |
+| Dev-only simulated log generator, shared choreography + motion rules | `scripts/make-placeholder-log.mjs`, `scripts/lib/placeholder.mjs` |
 
 `build-log.json` is a list of **chapters** (`v1-build` today). A later run, such as
 "v2: Ask about Sai", is appended as a new chapter without touching v1. Each chapter has
-its agents, sections, briefs (Minimal / Bold), one **run** per brief, and the
+its agents, sections, its brief (`minimal`), one **run** per brief (today the one recorded run), and the
 "How I built this" text. Each run is a timed list of events: `cursor`, `say`, `task`,
 `section`, `style`, `viewport`, `camera`, `comment`, `resolve`, `flaw`, `commit`,
 `meter` and `scores`, plus its plain-English `captions` (`{ t, text }`, one per phase plus
@@ -107,9 +110,8 @@ its agents, sections, briefs (Minimal / Bold), one **run** per brief, and the
 
 ### Re-recording the build
 
-The **Minimal** brief is a replay of a **real recorded agent run** (badge: "Replay of a real agent
-run rebuilding this page"). The **Bold** brief is still **simulated** placeholder data and is
-labelled "sim" / "Simulated" per run in the UI. The agents rebuild the page in a sandbox; the live
+The intro is a replay of a **real recorded agent run** with the Minimal brief (badge: "Replay of a
+real agent run rebuilding this page"). Nothing simulated is shipped. The agents rebuild the page in a sandbox; the live
 site stays Sai's hand-written code in `src/components`.
 
 What a run captures lives in `recordings/<run>/` (today `recordings/v1-minimal/`):
@@ -142,12 +144,11 @@ What a run captures lives in `recordings/<run>/` (today `recordings/v1-minimal/`
    `node recordings/v1-minimal/tools/audit-shipped.mjs`.
 
 **Converting.** `node scripts/capture-to-build-log.mjs` reads the capture and rewrites
-`src/intro/build-log.json`: the Minimal run from the recording, the Bold run regenerated as
-simulated data. Real timings are mapped piecewise-linearly onto the same calm choreography as the
-simulated brief (same camera stops, ~19.2 s), keeping the real order of commands, comments, fixes,
+`src/intro/build-log.json` with the recorded run only. Real timings are mapped piecewise-linearly
+onto a fixed calm choreography (camera stops, ~19.2 s, shared with the dev generator), keeping the real order of commands, comments, fixes,
 resolves and commits; build windows are choreography. Chat lines that do not fit the one-line
 chatter (>= 900 ms apart) are dropped and listed in the run's provenance note. The script runs
-`checkMotion` on both runs and refuses to write a log that breaks the motion rules. The roster,
+`checkMotion` on the run and refuses to write a log that breaks the motion rules. The roster,
 choreography and motion rules shared with `scripts/make-placeholder-log.mjs` live in
 `scripts/lib/placeholder.mjs`.
 
@@ -160,4 +161,7 @@ moment each replay frame stands for. The orchestrator's in-run share also includ
 waiting on agents (preparing the converter); the cost of writing the converter after the run is not
 included in the run cost (it is in `orchestratorSessionTotal`).
 
-`node scripts/make-placeholder-log.mjs` still regenerates the fully simulated log (both briefs).
+`node scripts/make-placeholder-log.mjs` is dev tooling: it writes a fully **simulated** log (two
+placeholder briefs, labelled simulated) to `scripts/.out/build-log.placeholder.json` (git-ignored), or
+to `--out <file>`. It refuses to write over `src/intro/build-log.json` unless `--overwrite-real-log`
+is also given; `node scripts/capture-to-build-log.mjs` restores the real log.

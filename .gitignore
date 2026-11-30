@@ -27,3 +27,6 @@ dist-ssr
 .vercel
 .env*
 recordings/*/sandbox/*.tsbuildinfo
+
+# Simulated build log from scripts/make-placeholder-log.mjs (dev only)
+scripts/.out

@@ -24,8 +24,8 @@ type Pop = 'details' | 'how' | null
 
 export default function BuildIntro({ onClose, reducedMotion }: Props) {
   const chapter = log.chapters.find((c) => c.id === CHAPTER_ID) ?? log.chapters[0]
-  const [brief, setBrief] = useState(chapter.briefs[0].id)
-  const run = chapter.runs.find((r) => r.brief === brief) ?? chapter.runs[0]
+  // The intro shows the real recorded run (the converter writes only that one).
+  const run = chapter.runs.find((r) => (r.provenance ?? chapter.provenance).kind === 'recorded') ?? chapter.runs[0]
   const [t, setT] = useState(reducedMotion ? run.durationMs : 0)
   const [playing, setPlaying] = useState(false)
   const [pop, setPop] = useState<Pop>(null)
@@ -135,18 +135,8 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
 
   const state = stateAt(run, t)
   const provenance = run.provenance ?? chapter.provenance
+  // Only placeholder data from the dev generator is 'simulated'; it stays labelled if ever loaded.
   const simulated = provenance.kind === 'simulated'
-  const isSim = (id: string) => ((chapter.runs.find((r) => r.brief === id) ?? run).provenance ?? chapter.provenance).kind === 'simulated'
-
-  const chooseBrief = (id: string) => {
-    if (id === brief) return
-    setBrief(id)
-    const next = chapter.runs.find((r) => r.brief === id) ?? run
-    setFinished(false)
-    setT(reducedMotion ? next.durationMs : 0)
-    tRef.current = reducedMotion ? next.durationMs : 0
-    setPlaying(!reducedMotion)
-  }
 
   // Replay time lives in the rAF loop (tRef); only explicit seeks write it from here.
   const seek = (ms: number) => {
@@ -177,21 +167,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       aria-label="Intro: watch AI agents build this page"
       style={{ ['--chrome' as string]: String(1 - Math.min(1, handoff * 2.5)) }}
     >
-      <IntroTop
-        onSkip={onClose}
-        skipRef={skipRef}
-        done={state.done}
-        middle={
-          <div className="bi-brief" role="group" aria-label="Design brief">
-            {chapter.briefs.map((b) => (
-              <button key={b.id} type="button" aria-pressed={brief === b.id} title={`${b.summary} ${isSim(b.id) ? '(simulated data)' : '(real recorded run)'}`} onClick={() => chooseBrief(b.id)}>
-                {b.label}
-                <span className="bi-brief__kind">{isSim(b.id) ? 'sim' : 'real'}</span>
-              </button>
-            ))}
-          </div>
-        }
-      />
+      <IntroTop onSkip={onClose} skipRef={skipRef} done={state.done} />
 
       <Preview chapter={chapter} run={run} state={state} agents={agents} deviceWidth={deviceWidth} handoff={handoff} onReady={onReady} />
 

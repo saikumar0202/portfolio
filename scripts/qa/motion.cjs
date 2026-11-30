@@ -1,5 +1,5 @@
 // Motion & construction probe for the build intro (paused clock, samples every STEP ms).
-// Usage: node scripts/qa/motion.cjs [width=1440] [height=900] [brief=Minimal] [step=48]
+// Usage: node scripts/qa/motion.cjs [width=1440] [height=900] [step=48]
 // step defaults to 48 ms = 3 fake rAF frames, so sample times equal replay times (no drift).
 // Reports, from the rendered overlay (not the log):
 //  - cursors: peak / p95 speed (screen px/s, camera motion removed), teleports (> 2000 px/s), direction
@@ -10,11 +10,11 @@
 //  - overlay alignment: handles / text boxes vs the element they outline (px error)
 const { chromium } = require('playwright')
 const U = process.env.BASE_URL || 'http://localhost:4173/'
-const [vw = 1440, vh = 900, brief = 'Minimal', step = 48] = process.argv.slice(2)
+const [vw = 1440, vh = 900, step = 48] = process.argv.slice(2)
 const log = require('../../src/intro/build-log.json')
 const chapter = log.chapters.find((c) => c.id === 'v1-build')
-const briefId = chapter.briefs.find((x) => x.label === brief)?.id
-const run = chapter.runs.find((r) => r.brief === briefId) ?? chapter.runs[0]
+// The intro plays the recorded run (the log holds only that one).
+const run = chapter.runs.find((r) => (r.provenance ?? chapter.provenance).kind === 'recorded') ?? chapter.runs[0]
 const sections = chapter.sections.map((s) => ({ key: s.key, sel: s.sel }))
 
 function sample(sections) {
@@ -104,7 +104,6 @@ function sample(sections) {
   await p.frameLocator('.bi-window iframe').locator('#top').waitFor()
   const now0 = await p.evaluate(() => Date.now())
   await p.clock.pauseAt(now0 + 20)
-  if (brief !== 'Minimal') await p.locator(`.bi-brief button:has-text("${brief}")`).evaluate((el) => el.click())
   // Find replay t = 0: the run starts when the preview is ready (or after 1.5 s).
   const samples = []
   for (let t = 0; t <= run.durationMs; t += +step) {
@@ -125,7 +124,7 @@ function sample(sections) {
     l.push({ t: s.t, ...c })
     byName.set(c.name, l)
   }
-  const report = { tag: `${vw}x${vh}-${brief}`, samples: samples.length, cursors: {}, maxMovingAtOnce: 0, movingOver3: [], teleports: [], reversals: [], over1700: [], reappear: [] }
+  const report = { tag: `${vw}x${vh}-${run.brief}`, samples: samples.length, cursors: {}, maxMovingAtOnce: 0, movingOver3: [], teleports: [], reversals: [], over1700: [], reappear: [] }
   const moving = new Map()
   for (const [name, l] of byName) {
     const speeds = []

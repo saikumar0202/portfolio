@@ -1,16 +1,30 @@
 #!/usr/bin/env node
-// Phase 1: writes SIMULATED placeholder data to src/intro/build-log.json so the
-// replay works end to end. Phase 2 replaces it with a converted real run
-// (see scripts/capture-to-build-log.mjs). Run: node scripts/make-placeholder-log.mjs
-
+// Dev tooling: writes a fully SIMULATED build log (both placeholder briefs, labelled
+// "simulated") for working on the replay without a recording. It never touches the real log:
+// by default it writes scripts/.out/build-log.placeholder.json (git-ignored).
+//
+//   node scripts/make-placeholder-log.mjs                 -> scripts/.out/build-log.placeholder.json
+//   node scripts/make-placeholder-log.mjs --out <file>    -> <file>
+//
+// Writing over src/intro/build-log.json (the real recorded run the site ships) is refused unless
+// --overwrite-real-log is given as well; restore it with `node scripts/capture-to-build-log.mjs`.
 // The roster, choreography and motion rules live in lib/placeholder.mjs.
 
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { formatLog } from './lib/format-log.mjs'
 import { agents, sections, briefs, buildRun, checkMotion } from './lib/placeholder.mjs'
 
-const OUT = fileURLToPath(new URL('../src/intro/build-log.json', import.meta.url))
+const REAL = fileURLToPath(new URL('../src/intro/build-log.json', import.meta.url))
+const args = process.argv.slice(2)
+const outArg = args.includes('--out') ? args[args.indexOf('--out') + 1] : null
+if (args.includes('--out') && !outArg) throw new Error('--out needs a file path')
+const OUT = outArg ? resolve(outArg) : fileURLToPath(new URL('./.out/build-log.placeholder.json', import.meta.url))
+if (OUT === REAL && !args.includes('--overwrite-real-log')) {
+  console.error(`refusing to overwrite the real recorded log ${REAL} with simulated data (add --overwrite-real-log if you really mean it)`)
+  process.exit(1)
+}
 
 const log = {
   schemaVersion: 1,
@@ -45,6 +59,7 @@ const log = {
 
 const ch = log.chapters[0]
 const stats = ch.runs.map((r) => ({ brief: r.brief, events: r.events.length, ...checkMotion(r, ch.sections) }))
+mkdirSync(dirname(OUT), { recursive: true })
 writeFileSync(OUT, formatLog(log) + '\n')
 for (const s of stats) console.log(`  ${s.brief}: ${s.events} events, ${s.buildWindows} build windows, ${s.glides} glides, ${s.says} says, ${s.cameraStops} camera/viewport stops`)
-console.log(`wrote ${OUT}; motion rules OK`)
+console.log(`wrote ${OUT} (simulated, dev only); motion rules OK`)

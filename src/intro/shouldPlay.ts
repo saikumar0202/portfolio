@@ -7,6 +7,11 @@ export function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
+export function isPhone() {
+  const mq = (q: string) => window.matchMedia?.(q).matches ?? false
+  return mq('(max-width: 767px)') || mq('(pointer: coarse) and (max-height: 500px)')
+}
+
 export function shouldAutoPlay() {
   if (typeof window === 'undefined') return false
   // The preview iframe loads /?intro=off; never nest the replay in itself.
@@ -18,6 +23,9 @@ export function shouldAutoPlay() {
   if (window.location.hash) return false
   // Reduced motion: show the finished page, no autoplay.
   if (prefersReducedMotion()) return false
+  // Phones (portrait, or landscape with a short coarse-pointer screen) get the finished page at
+  // once; "Replay the build" in the footer and ?intro=on still open the intro there.
+  if (isPhone()) return false
   try {
     if (sessionStorage.getItem(SEEN_KEY)) return false
     sessionStorage.setItem(SEEN_KEY, '1')
