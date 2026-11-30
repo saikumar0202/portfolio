@@ -69,8 +69,12 @@ overlay is removed.
 - The preview is a same-origin iframe of `/?intro=off` (so `vercel.json` allows `SAMEORIGIN` framing only).
   Build effects are CSS injected into that copy; the portfolio components have no build-mode code.
 - Motion is deliberately calm: the camera only moves between phases or section stops (800 ms
-  ease-in-out, then a 1.5 s+ hold), at most 3 agents glide at once, and cursors glide at a
-  steady speed. The data generator refuses to write a log that breaks these rules.
+  ease-in-out, then a 1.5 s+ hold). Sections on camera are built element by element: each
+  builder glides in once (at least 1 s before its build window), then the renderer drives
+  its cursor and constructs the section's layers for the whole window; off-camera sections
+  simply appear done. A builder at work counts as moving, at most 3 agents move at once,
+  cursors glide at a steady speed and at most once a second, and chat lines are at least
+  0.9 s apart. The data generator refuses to write a log that breaks these rules.
 
 ### Files
 
