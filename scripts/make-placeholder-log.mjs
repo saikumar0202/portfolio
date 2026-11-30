@@ -227,20 +227,21 @@ function buildRun(briefId) {
   // ---------- Style: same camera stop; the renderer sweeps fonts, then colours, down the page ----------
   const S = 8700
   task(S, 'style-tokens', 'building')
+  // One glide only: a second one (at S + 1000) would still be moving when the three
+  // reviewers enter, and its say sits >= 900 ms before the review command.
   cursor(S, 'style', '#about .prose p:first-child', 'select', 0.2, 0.5)
+  say(S + 100, 'style', 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
   push(S + 300, 'style', { layer: 'fonts' })
   introduce(S + 300, 'style')
-  say(S + 300, 'style', 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
   push(S + 900, 'style', { layer: 'colors' })
-  cursor(S + 1000, 'style', '.timeline__item:nth-child(1)', 'click', 0.4, 0.3)
-  task(S + 1500, 'style-tokens', 'review')
-  commit(S + 1520, 'style', 'style: apply type + colour tokens')
+  task(S + 1000, 'style-tokens', 'review')
+  commit(S + 1020, 'style', 'style: apply type + colour tokens')
 
   // ---------- Review + rework: one stop per width ----------
   // Only one chatter line shows at a time (says >= 900 ms apart), so at a stop with
   // two flaws only the first gets the review / fix lines; the second shows as its
   // comment pin and commit.
-  const R = 10300
+  const R = 9800
   const reviewerName = (r) => nameOf(r).replace(' reviewer', '')
   say(R, 'orch', `Review: ${plan.reviewers.map(reviewerName).join(' → ')} at 1280 · 768 · 375.`, 'all', 'command')
   const lastGlide = new Map()
@@ -250,10 +251,10 @@ function buildRun(briefId) {
   }
   const stops = [
     // comment / fix-glide / resolve times per flaw; says: whether this flaw gets the review + fix lines
-    { w: 1280, t: R, flaws: [{ c: 11200, g: 11700, r: 12600, says: true }, { c: 11400, g: 11900, r: 12750, says: false }] },
-    { w: 768, t: 12800, flaws: [{ c: 13700, g: 14100, r: 15000, says: true }] },
+    { w: 1280, t: R, flaws: [{ c: R + 900, g: R + 1400, r: R + 2300, says: true }, { c: R + 1100, g: R + 1600, r: R + 2450, says: false }] },
+    { w: 768, t: R + 2500, flaws: [{ c: R + 3400, g: R + 3800, r: R + 4700, says: true }] },
     // The 375 fix line is cut: it would sit 500 ms before the reviewers' summary.
-    { w: 375, t: 15100, flaws: [{ c: 16000, g: 16400, r: 17300, says: true, noFixSay: true }] },
+    { w: 375, t: R + 4800, flaws: [{ c: R + 5700, g: R + 6100, r: R + 7000, says: true, noFixSay: true }] },
   ]
   for (const stop of stops) {
     push(stop.t, 'viewport', { width: stop.w })
@@ -284,13 +285,13 @@ function buildRun(briefId) {
     })
   }
   const flagged = new Set(allFlaws.map((f) => f.task))
-  const passAt = 17400
+  const passAt = R + 7100
   for (const tk of tasks) task(passAt, tk.id, 'done')
   say(passAt, plan.reviewers[0], `${tasks.length - flagged.size} of ${tasks.length} passed first time, ${flagged.size} after rework. All green at 3 widths.`, 'orch')
 
   // ---------- Ship: device width, top of page, scores ----------
   // (No "Shipping." line: it would land 100 ms after the summary. The release commit says it.)
-  const H = 17400
+  const H = R + 7100 // lands at H + 800 and holds 1.5 s before the handoff at DURATION
   push(H, 'viewport', { width: 'device' })
   push(H, 'camera', { sel: '#top', zoom: 'width' })
   commit(H + 200, 'orch', 'release: portfolio v1')
@@ -334,13 +335,15 @@ function buildRun(briefId) {
 function checkMotion(run, sectionDefs) {
   const errs = []
   const moves = run.events.filter((e) => e.type === 'camera' || e.type === 'viewport')
-  const times = [...new Set(moves.map((e) => e.t))].sort((a, b) => a - b)
+  // The handoff (the preview growing to fill the screen at durationMs) is a camera move too.
+  const times = [...new Set([...moves.map((e) => e.t), run.durationMs])].sort((a, b) => a - b)
   for (let i = 1; i < times.length; i++) {
     // The camera's opening position at t = 0 is a placement, not a move.
     const placement = times[i - 1] === 0
     const hold = times[i] - times[i - 1] - (placement ? 0 : CAMERA_MS)
     const min = placement ? PLAN_HOLD : MIN_HOLD
-    if (hold < min) errs.push(`camera/viewport move at ${times[i]} ms only holds ${hold} ms after the previous one (min ${min})`)
+    const what = times[i] === run.durationMs ? 'handoff' : 'camera/viewport move'
+    if (hold < min) errs.push(`${what} at ${times[i]} ms only holds ${hold} ms after the previous one (min ${min})`)
   }
   for (const e of run.events) if (e.type === 'section' && e.state === 'wire') errs.push(`section ${e.section} still uses 'wire' at ${e.t} ms`)
 
