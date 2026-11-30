@@ -84,6 +84,7 @@ overlay is removed.
 | Its schema | `src/intro/types.ts` |
 | Pure replay engine, `stateAt(run, t)` | `src/intro/replay.ts` |
 | Overlay, preview, cursors, handoff | `src/intro/BuildIntro.tsx`, `src/intro/Preview.tsx`, `src/intro/intro.css` |
+| Element-by-element construction (layers, plan, typing) and the design-tool overlay model | `src/intro/construct.ts`, `src/intro/layers.ts` |
 | Autoplay rules | `src/intro/shouldPlay.ts` |
 | First-frame Skip shell | `IntroShell` in `src/App.tsx`, `.bi-skip` in `src/styles.css` |
 | Placeholder data generator | `scripts/make-placeholder-log.mjs` |

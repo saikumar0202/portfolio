@@ -82,8 +82,11 @@ const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
 type Touch = { bi: string | null; op: string | null; clip: string | null; origOp: string; origClip: string }
 
 export class Construction {
-  private layerCache = new Map<string, Layer[]>()
-  private planCache = new Map<string, { plan: SectionPlan; from: Pt }>()
+  // One entry per section / build window, re-measured when the width settles on a new value.
+  private layerCache = new Map<string, { width: number; layers: Layer[] }>()
+  private planCache = new Map<string, { width: number; plan: SectionPlan; from: Pt }>()
+  /** False while the viewport width is animating: reuse the last measurement instead of re-measuring every frame. */
+  private stable = true
   private touched = new Map<HTMLElement, Touch>()
   private doc: Document
   private win: Window
@@ -109,20 +112,21 @@ export class Construction {
   }
 
   layers(s: SectionDef, width: number): Layer[] {
-    const key = `${s.key}|${width}`
-    const hit = this.layerCache.get(key)
-    if (hit && (hit.length === 0 || hit[0].el.isConnected)) return hit
+    const hit = this.layerCache.get(s.key)
+    const fresh = hit && (hit.layers.length === 0 || hit.layers[0].el.isConnected)
+    if (fresh && (hit.width === width || !this.stable)) return hit.layers
     const roots = this.roots(s)
     if (!roots.length) return []
-    const out = extract(roots, this.win)
-    this.layerCache.set(key, out)
-    return out
+    const layers = extract(roots, this.win)
+    this.layerCache.set(s.key, { width, layers })
+    return layers
   }
 
   private planFor(s: SectionDef, w: BuildWindow, width: number, tl: Timeline) {
-    const key = `${s.key}|${w.t0}|${w.ms}|${width}`
+    const key = `${s.key}|${w.t0}|${w.ms}`
     const hit = this.planCache.get(key)
-    if (hit && (hit.plan.layers.length === 0 || hit.plan.layers[0].el.isConnected)) return hit
+    const fresh = hit && (hit.plan.layers.length === 0 || hit.plan.layers[0].el.isConnected)
+    if (fresh && (hit.width === width || !this.stable)) return hit
     const layers = this.layers(s, width)
     if (!layers.length) return null
     // Start from the builder's log cursor point at t0 (its entry glide), else the section's corner.
@@ -133,7 +137,7 @@ export class Construction {
       const r = rectOf(this.roots(s)[0])
       from = { x: r.x + 12, y: r.y + 12 }
     }
-    const entry = { plan: plan(layers, w.t0, w.ms, from, rectOf), from }
+    const entry = { width, plan: plan(layers, w.t0, w.ms, from, rectOf), from }
     this.planCache.set(key, entry)
     return entry
   }
@@ -188,8 +192,11 @@ export class Construction {
     return { pos: at, glyph: 'arrow' }
   }
 
-  frame(chapter: Chapter, tl: Timeline, state: ReplayState, width: number): Model {
+  /** `width` is the preview's current layout width, `target` the width this frame asks for. */
+  frame(chapter: Chapter, tl: Timeline, state: ReplayState, width: number, target: number): Model {
     const t = state.t
+    // Only measure afresh once the preview is laid out at a settled width.
+    this.stable = state.viewport.p >= 1 && width === target
     const m: Model = {
       reveal: new Map(),
       cursors: new Map(),

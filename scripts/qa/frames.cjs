@@ -15,7 +15,9 @@ fs.mkdirSync(out, { recursive: true })
   const now0 = await p.evaluate(() => Date.now())
   await p.clock.pauseAt(now0 + 20)
   if (brief !== 'Minimal') await p.click(`.bi-brief button:has-text("${brief}")`)
-  const duration = await p.evaluate(() => Number(document.querySelector('.bi-scrub input')?.max) || 0)
+  const chapter = require('../../src/intro/build-log.json').chapters.find((c) => c.id === 'v1-build')
+  const briefId = chapter.briefs.find((x) => x.label === brief)?.id
+  const duration = (chapter.runs.find((r) => r.brief === briefId) ?? chapter.runs[0]).durationMs
   let now = 0
   const tag = `${vw}x${vh}-${brief}`
   for (const ms of times.split(',').map(Number)) {
@@ -24,7 +26,7 @@ fs.mkdirSync(out, { recursive: true })
     await p.screenshot({ path: `${out}/${tag}-${ms}.png` })
   }
   // Run to the end; screenshot the last overlay frame and the real page after removal.
-  await p.clock.runFor(Math.max(0, 19200 - now) + 960)
+  await p.clock.runFor(Math.max(0, duration + 100 - now) + 960)
   await p.waitForTimeout(150)
   const before = await p.screenshot()
   await p.clock.runFor(300)

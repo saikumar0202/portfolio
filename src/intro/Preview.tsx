@@ -98,7 +98,7 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
   const resolve = (w: Width) => (w === 'device' ? deviceWidth : w)
   const width = Math.round(lerp(resolve(state.viewport.from), resolve(state.viewport.to), state.viewport.p))
   // Layers are measured (and cached) at the width the preview is laid out at right now.
-  const model: Model | null = construction && doc ? construction.frame(chapter, tl, state, doc.documentElement.clientWidth) : null
+  const model: Model | null = construction && doc ? construction.frame(chapter, tl, state, doc.documentElement.clientWidth, width) : null
 
   // Push replay state into the preview document (only what changed).
   useLayoutEffect(() => {
