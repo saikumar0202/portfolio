@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Construction, timeline, type Glyph, type Model } from './layers'
+import { Construction, CursorLimiter, Memo, timeline, type Glyph, type Model } from './layers'
 import { previewCss } from './previewCss'
 import { ease, glideEase, lerp, type ReplayState, type Width } from './replay'
 import type { Agent, Chapter, Run, Target } from './types'
@@ -23,6 +23,10 @@ const BUBBLE_W = 280
 const GLIDE_PX_PER_MS = 0.6
 const GLIDE_MIN = 380
 const GLIDE_MAX = 1000
+/** Fastest a cursor may move on screen (px/s); a larger jump of its target becomes a glide. */
+const MAX_SPEED = 1700
+/** A replay-time jump bigger than this is a seek: cursors go straight to their place. */
+const SEEK_MS = 250
 
 export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onReady }: Props) {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -33,6 +37,8 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
   const [vh, setVh] = useState(() => window.innerHeight)
   const applied = useRef<Record<string, string>>({})
   const tl = useMemo(() => timeline(chapter, run), [chapter, run])
+  const limiter = useMemo(() => new CursorLimiter(), [])
+  const camStops = useMemo(() => new Memo<number>(), [])
   const construction = useMemo(() => (doc ? new Construction(doc) : null), [doc])
   const readyRef = useRef(onReady)
   useEffect(() => {
@@ -137,6 +143,16 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
       const val = real.style.getPropertyValue(v)
       if (val) copy.style.setProperty(v, val)
     }
+    // Bring the real page's CSS animations (the live-dot pulse) into phase with the preview's.
+    const realDots = [...document.querySelectorAll<HTMLElement>('.live-dot')]
+    const copyDots = [...doc.querySelectorAll<HTMLElement>('.live-dot')]
+    realDots.forEach((el, i) => {
+      const from = copyDots[i]?.getAnimations()
+      el.getAnimations().forEach((a, k) => {
+        const time = from?.[k]?.currentTime
+        if (time !== null && time !== undefined) a.currentTime = time
+      })
+    })
   }, [handingOff, doc])
 
   // ---- Window: the stage slot, growing to the full viewport during handoff ----
@@ -166,9 +182,15 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
     const fit = Math.min((win.w - inset) / width, 1)
     // 'page' zooms out to show more of the page, but never below half of fit-width.
     const s = c?.zoom === 'page' ? Math.max(fit * 0.5, Math.min(fit, (win.h - inset) / docH)) : fit
-    const b = c ? box(c.sel) : null
-    const maxY = Math.max(0, docH * s - (win.h - inset))
-    const y = b ? Math.min(maxY, Math.max(0, b.y * s - win.h * 0.12)) : 0
+    // A stop's scroll position is fixed when the camera gets there: the page may
+    // reflow under it (the font sweep), but the camera only moves on camera events.
+    const key = `${c?.t}|${c?.sel}|${c?.zoom}|${width}|${Math.round(win.w)}|${Math.round(win.h)}|${inset.toFixed(2)}`
+    const y = camStops.get(key, () => {
+      const b = c ? box(c.sel) : null
+      const maxY = Math.max(0, docH * s - (win.h - inset))
+      if (c && !b) return null
+      return b ? Math.min(maxY, Math.max(0, b.y * s - win.h * 0.12)) : 0
+    }, 0)
     return { s, y }
   }
   const a = camFor(state.camera.from ?? state.camera.to)
@@ -192,6 +214,33 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
     r.left < win.w && r.top < win.h && r.left + r.width > 0 && r.top + r.height > 0
   const colorOf = (id: string) => agents.get(id)?.color ?? '#94a3b8'
   const cursorAgents = [...new Set([...state.cursors.map((c) => c.agent), ...(model ? model.cursors.keys() : [])])]
+
+  // ---- Cursors, in page coords: the plan drives builders, the log drives the rest ----
+  const docPoint = (t: Target) => {
+    const bx = box(t.sel)
+    return bx ? { x: bx.x + bx.w * (t.x ?? 0.5), y: bx.y + bx.h * (t.y ?? 0.5) } : null
+  }
+  const targets = cursorAgents.flatMap((id) => {
+    const c = state.cursors.find((x) => x.agent === id)
+    const ov = model?.cursors.get(id)
+    if (ov?.mode === 'plan') return [{ id, pos: ov.pos, glyph: ov.glyph, active: ov.active, moving: ov.building, typing: false }]
+    if (!c) return []
+    const to = docPoint(c.to)
+    if (!to) return []
+    const from = ov?.mode === 'from' ? ov.from : c.from ? docPoint(c.from) ?? to : to
+    // Steady speed: glide time follows distance (page px, so a zoom never changes
+    // a glide's progress), capped so glides never overlap.
+    const dist = Math.hypot(to.x - from.x, to.y - from.y)
+    const dur = Math.min(GLIDE_MAX, Math.max(GLIDE_MIN, dist / GLIDE_PX_PER_MS))
+    const p = glideEase(Math.min(1, c.since / dur))
+    const pos = { x: lerp(from.x, to.x, p), y: lerp(from.y, to.y, p) }
+    return [{ id, pos, glyph: 'arrow' as Glyph, active: c.active, moving: p < 1 && dist > 1, typing: c.act === 'type' && c.active && p >= 1 }]
+  })
+  // Calm motion: see CursorLimiter (speed limit; cursors dragged by a reflow hide).
+  const cursors = targets.map((c) => {
+    const { pos, hidden } = limiter.step(c.id, c.pos, state.t, MAX_SPEED / 1000 / Math.max(scale, 0.01), c.moving, SEEK_MS)
+    return { ...c, pos, hidden }
+  })
 
   return (
     <>
@@ -322,42 +371,18 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
             })}
 
           {doc &&
-            cursorAgents.map((id) => {
-              const ag = agents.get(id)
-              const c = state.cursors.find((x) => x.agent === id)
-              const ov = model?.cursors.get(id)
+            cursors.map((c) => {
+              const ag = agents.get(c.id)
               if (!ag) return null
-              let x: number
-              let y: number
-              let glyph: Glyph = 'arrow'
-              let active: boolean
-              let typing = false
-              if (ov?.mode === 'plan') {
-                ;({ x, y } = toWin(ov.pos.x, ov.pos.y))
-                glyph = ov.glyph
-                active = ov.active
-              } else {
-                if (!c) return null
-                const to = point(c.to)
-                if (!to) return null
-                const from = ov?.mode === 'from' ? toWin(ov.from.x, ov.from.y) : c.from ? point(c.from) ?? to : to
-                // Steady speed: glide time follows distance, capped so glides never overlap.
-                const dist = Math.hypot(to.x - from.x, to.y - from.y)
-                const dur = Math.min(GLIDE_MAX, Math.max(GLIDE_MIN, dist / GLIDE_PX_PER_MS))
-                const p = glideEase(Math.min(1, c.since / dur))
-                x = lerp(from.x, to.x, p)
-                y = lerp(from.y, to.y, p)
-                active = c.active
-                typing = c.act === 'type' && c.active && p >= 1
-              }
-              const visible = onScreen({ x, y })
+              const { x, y } = toWin(c.pos.x, c.pos.y)
+              const visible = !c.hidden && onScreen({ x, y })
               return (
                 <div
-                  key={id}
-                  className={`bi-cursor is-${glyph} ${active ? 'is-active' : 'is-idle'} ${visible ? '' : 'is-off'} ${typing ? 'is-typing' : ''}`}
+                  key={c.id}
+                  className={`bi-cursor is-${c.glyph} ${c.active ? 'is-active' : 'is-idle'} ${visible ? '' : 'is-off'} ${c.typing ? 'is-typing' : ''}`}
                   style={{ transform: `translate(${x}px, ${y}px)`, ['--c' as string]: ag.color }}
                 >
-                  <CursorGlyph glyph={glyph} />
+                  <CursorGlyph glyph={c.glyph} />
                   <span className="bi-cursor__label">{ag.name}</span>
                 </div>
               )

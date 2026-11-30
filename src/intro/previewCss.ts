@@ -9,6 +9,8 @@ import type { SectionDef } from './types'
 //   hidden until the renderer reveals it as a layer (data-bi);  done — normal.
 // Style sweep: data-uf-<key> / data-uc-<key> keep a section unstyled (fonts /
 // colours) until the style agent's sweep reaches it.
+// The nav items fade in one by one when a width change crosses the 720 px
+// breakpoint (hamburger → full nav), instead of all appearing in one frame.
 
 export function previewCss(sections: SectionDef[]) {
   // The iframe's viewport is the whole page, so its scroll-spy marks a section
@@ -23,6 +25,10 @@ html{overflow:hidden!important;scroll-behavior:auto!important}
 .nav__link.is-active::after{display:none!important}
 html:not([data-b-colors]){--glow:transparent}
 [data-bi]{visibility:visible!important}
+.nav>*{transition:opacity .25s ease}
+.nav>:nth-child(2){transition-delay:45ms}.nav>:nth-child(3){transition-delay:90ms}.nav>:nth-child(4){transition-delay:135ms}
+.nav>:nth-child(5){transition-delay:180ms}.nav>:nth-child(6){transition-delay:225ms}.nav>:nth-child(7){transition-delay:270ms}
+@starting-style{.nav>*{opacity:0}}
 [data-bi="sub"] *{visibility:visible!important}
 `
   const perSection = sections

@@ -4,8 +4,8 @@
 // Everything is a pure function of t (plus the live layout of the preview), so
 // scrubbing and brief switches restore exactly; apply() diffs the DOM changes.
 
-import { caretAt, extract, lineRects, plan, typingClip, type Layer, type Pt, type Rect, type SectionPlan } from './construct'
-import { glideEase, type ReplayState } from './replay'
+import { caretAt, extract, moveEase, lineRects, plan, typingClip, type Layer, type Pt, type Rect, type SectionPlan } from './construct'
+import { CAMERA_MS, ease, type ReplayState } from './replay'
 import type { BuildEvent, Chapter, Run, SectionDef, Target } from './types'
 
 type CursorEv = Extract<BuildEvent, { type: 'cursor' }>
@@ -18,13 +18,14 @@ const GUIDE_MS = 450
 const FLASH_MS = 220
 const ACTIVE_MS = 1800
 const STYLE_STAGGER_MS = 140
-const RULER_FADE_MS = 500
 
 export type Timeline = {
   windows: BuildWindow[]
   cursorEvents: Map<string, CursorEv[]>
-  /** First time every section is done (rulers fade out after it). */
+  /** First time every section is done. */
   buildEnd: number
+  /** The rulers fade out (and the page moves out from under them) with the first camera move after the build. */
+  rulersOff: number
 }
 
 export const builderOf = (s: SectionDef) => s.agent ?? s.key
@@ -46,14 +47,15 @@ export function timeline(chapter: Chapter, run: Run): Timeline {
       if (buildEnd === Infinity && chapter.sections.every((s) => states.get(s.key) === 'done')) buildEnd = e.t
     }
   }
-  return { windows, cursorEvents, buildEnd }
+  const cam = run.events.find((e) => e.type === 'camera' && e.t >= buildEnd)
+  return { windows, cursorEvents, buildEnd, rulersOff: cam ? cam.t : buildEnd }
 }
 
 export type Reveal = { bi: '1' | 'sub'; opacity: number; clip: string | null }
 
 export type CursorOverride =
   /** Driven by the construction plan (or holding at its end point). */
-  | { mode: 'plan'; pos: Pt; glyph: Glyph; active: boolean }
+  | { mode: 'plan'; pos: Pt; glyph: Glyph; active: boolean; building: boolean }
   /** The log's next glide, starting from where construction ended. */
   | { mode: 'from'; from: Pt }
 
@@ -82,10 +84,11 @@ const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
 type Touch = { bi: string | null; op: string | null; clip: string | null; origOp: string; origClip: string }
 
 export class Construction {
-  // One entry per section / build window, re-measured when the width settles on a new value.
-  private layerCache = new Map<string, { width: number; layers: Layer[] }>()
-  private planCache = new Map<string, { width: number; plan: SectionPlan; from: Pt }>()
-  /** False while the viewport width is animating: reuse the last measurement instead of re-measuring every frame. */
+  // Measured once per section / build window (positions are always read live, so
+  // a plan stays valid at any width and a held cursor never jumps to a new plan).
+  private layerCache = new Map<string, Layer[]>()
+  private planCache = new Map<string, { plan: SectionPlan; from: Pt }>()
+  /** False until the preview is laid out at the width the frame asks for. */
   private stable = true
   private touched = new Map<HTMLElement, Touch>()
   private doc: Document
@@ -111,24 +114,22 @@ export class Construction {
     return [...this.doc.querySelectorAll<HTMLElement>(s.sel)]
   }
 
-  layers(s: SectionDef, width: number): Layer[] {
+  layers(s: SectionDef): Layer[] {
     const hit = this.layerCache.get(s.key)
-    const fresh = hit && (hit.layers.length === 0 || hit.layers[0].el.isConnected)
-    if (fresh && (hit.width === width || !this.stable)) return hit.layers
+    if (hit && (hit.length === 0 || hit[0].el.isConnected)) return hit
     const roots = this.roots(s)
-    if (!roots.length) return []
+    if (!roots.length || !this.stable) return hit ?? []
     const layers = extract(roots, this.win)
-    this.layerCache.set(s.key, { width, layers })
+    this.layerCache.set(s.key, layers)
     return layers
   }
 
-  private planFor(s: SectionDef, w: BuildWindow, width: number, tl: Timeline) {
+  private planFor(s: SectionDef, w: BuildWindow, tl: Timeline) {
     const key = `${s.key}|${w.t0}|${w.ms}`
     const hit = this.planCache.get(key)
-    const fresh = hit && (hit.plan.layers.length === 0 || hit.plan.layers[0].el.isConnected)
-    if (fresh && (hit.width === width || !this.stable)) return hit
-    const layers = this.layers(s, width)
-    if (!layers.length) return null
+    if (hit && (hit.plan.layers.length === 0 || hit.plan.layers[0].el.isConnected)) return hit
+    const layers = this.layers(s)
+    if (!layers.length || !this.stable) return null
     // Start from the builder's log cursor point at t0 (its entry glide), else the section's corner.
     const evs = tl.cursorEvents.get(w.agent) ?? []
     const last = [...evs].reverse().find((e) => e.t <= w.t0)
@@ -137,7 +138,7 @@ export class Construction {
       const r = rectOf(this.roots(s)[0])
       from = { x: r.x + 12, y: r.y + 12 }
     }
-    const entry = { width, plan: plan(layers, w.t0, w.ms, from, rectOf), from }
+    const entry = { plan: plan(layers, w.t0, w.ms, from, rectOf), from }
     this.planCache.set(key, entry)
     return entry
   }
@@ -149,20 +150,37 @@ export class Construction {
     return [{ x: r.x, y: r.y, w: r.w, h: Math.min(r.h, 24) }]
   }
 
-  private startPos(l: Layer): Pt {
-    if (l.kind === 'text') {
-      const c = caretAt(this.lines(l), 0)
-      return { x: c.x, y: c.y + c.h / 2 }
+  /**
+   * The I-beam while typing: it stays at the text's left edge and moves down a
+   * line at a time with the caret (the caret shows the typing), so it never
+   * zigzags back across each line.
+   */
+  private typingPos(l: Layer, k: number): Pt {
+    const lines = this.lines(l)
+    const total = lines.reduce((sum, ln) => sum + ln.w, 0) || 1
+    const x = Math.min(...lines.map((ln) => ln.x))
+    let left = clamp01(k) * total
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i]
+      const mid = ln.y + ln.h / 2
+      if (i === lines.length - 1) return { x, y: mid }
+      if (left <= ln.w) {
+        const next = lines[i + 1]
+        return { x, y: mid + (next.y + next.h / 2 - mid) * (left / (ln.w || 1)) }
+      }
+      left -= ln.w
     }
+    return { x, y: lines[0].y + lines[0].h / 2 }
+  }
+
+  private startPos(l: Layer): Pt {
+    if (l.kind === 'text') return this.typingPos(l, 0)
     const r = rectOf(l.el)
     return { x: r.x, y: r.y }
   }
 
   private endPos(l: Layer): Pt {
-    if (l.kind === 'text') {
-      const c = caretAt(this.lines(l), 1)
-      return { x: c.x, y: c.y + c.h / 2 }
-    }
+    if (l.kind === 'text') return this.typingPos(l, 1)
     const r = rectOf(l.el)
     return { x: r.x + r.w, y: r.y + r.h }
   }
@@ -175,16 +193,13 @@ export class Construction {
       const k = (t - s.start) / s.dur
       if (s.kind === 'transit') {
         const to = this.startPos(s.to)
-        if (k < 1) return { pos: lerpPt(at, to, glideEase(k)), glyph: 'arrow' }
+        if (k < 1) return { pos: lerpPt(at, to, moveEase(k)), glyph: 'arrow' }
         at = to
       } else {
         const l = s.layer
         if (k < 1) {
-          if (l.kind === 'text') {
-            const c = caretAt(this.lines(l), k)
-            return { pos: { x: c.x, y: c.y + c.h / 2 }, glyph: 'ibeam' }
-          }
-          return { pos: lerpPt(this.startPos(l), this.endPos(l), glideEase(k)), glyph: 'cross' }
+          if (l.kind === 'text') return { pos: this.typingPos(l, k), glyph: 'ibeam' }
+          return { pos: lerpPt(this.startPos(l), this.endPos(l), moveEase(k)), glyph: 'cross' }
         }
         at = this.endPos(l)
       }
@@ -196,7 +211,8 @@ export class Construction {
   frame(chapter: Chapter, tl: Timeline, state: ReplayState, width: number, target: number): Model {
     const t = state.t
     // Only measure afresh once the preview is laid out at a settled width.
-    this.stable = state.viewport.p >= 1 && width === target
+    // Builds always run at the device width, so that is the only width plans are made at.
+    this.stable = state.viewport.p >= 1 && state.viewport.to === 'device' && width === target
     const m: Model = {
       reveal: new Map(),
       cursors: new Map(),
@@ -207,7 +223,7 @@ export class Construction {
       extent: null,
       chips: [],
       counts: { done: 0, total: 0 },
-      rulers: t < tl.buildEnd ? 1 : clamp01(1 - (t - tl.buildEnd) / RULER_FADE_MS),
+      rulers: 1 - ease(clamp01((t - tl.rulersOff) / CAMERA_MS)),
       unstyled: { fonts: new Set(), colors: new Set() },
     }
     let extentStart = -Infinity
@@ -217,7 +233,7 @@ export class Construction {
       if (state.colorsT === null || t < state.colorsT + i * STYLE_STAGGER_MS) m.unstyled.colors.add(s.key)
 
       const st = state.sections[s.key]
-      const layers = this.layers(s, width)
+      const layers = this.layers(s)
       m.counts.total += layers.length
       const phase = st?.state ?? 'done'
       if (phase === 'done') {
@@ -234,7 +250,7 @@ export class Construction {
       }
       // 'type': under construction in [t0, t0 + ms].
       const agent = builderOf(s)
-      const entry = this.planFor(s, { key: s.key, agent, t0: st.t0, ms: st.ms }, width, tl)
+      const entry = this.planFor(s, { key: s.key, agent, t0: st.t0, ms: st.ms }, tl)
       if (!entry) return
       const { plan: p, from } = entry
       for (const l of p.layers) {
@@ -289,19 +305,19 @@ export class Construction {
     for (const w of tl.windows) if (w.t0 <= t) byAgent.set(w.agent, w)
     for (const [agent, w] of byAgent) {
       const s = chapter.sections.find((d) => d.key === w.key)!
-      const entry = this.planFor(s, w, width, tl)
+      const entry = this.planFor(s, w, tl)
       if (!entry) continue
       const wEnd = w.t0 + w.ms
       if (t < wEnd) {
         const c = this.cursorAt(entry.plan, entry.from, t)
-        m.cursors.set(agent, { mode: 'plan', pos: c.pos, glyph: c.glyph, active: true })
+        m.cursors.set(agent, { mode: 'plan', pos: c.pos, glyph: c.glyph, active: true, building: true })
         continue
       }
       const evs = (tl.cursorEvents.get(agent) ?? []).filter((e) => e.t <= t)
       const last = evs[evs.length - 1]
       const end = this.cursorAt(entry.plan, entry.from, Infinity).pos
       if (!last || last.t <= w.t0) {
-        m.cursors.set(agent, { mode: 'plan', pos: end, glyph: 'arrow', active: t - wEnd < ACTIVE_MS })
+        m.cursors.set(agent, { mode: 'plan', pos: end, glyph: 'arrow', active: t - wEnd < ACTIVE_MS, building: false })
       } else {
         const prev = evs[evs.length - 2]
         if (!prev || prev.t <= w.t0) m.cursors.set(agent, { mode: 'from', from: end })
@@ -330,5 +346,57 @@ export class Construction {
       if (rec.op !== op) el.style.opacity = (rec.op = op) ?? rec.origOp
       if (rec.clip !== d.clip) el.style.clipPath = (rec.clip = d.clip) ?? rec.origClip
     }
+  }
+}
+
+/**
+ * Calm cursors, in page coords:
+ * - a cursor that is gliding or building never moves faster than the limit: a
+ *   target that jumps (a layout breakpoint) is reached by a short glide;
+ * - a cursor that is not moving but whose anchor moves is being dragged by the
+ *   page reflowing (width change, font sweep, a fix): it is hidden until the
+ *   page has settled, then reappears in place;
+ * - a jump in replay time (a seek) puts every cursor straight in place.
+ */
+export class CursorLimiter {
+  private last = new Map<string, Pt & { t: number; hiddenUntil: number }>()
+
+  step(id: string, target: Pt, t: number, maxPerMs: number, moving: boolean, seekMs: number): { pos: Pt; hidden: boolean } {
+    const prev = this.last.get(id)
+    const dt = prev ? t - prev.t : 0
+    // Same replay time (a re-render): keep what was drawn.
+    if (prev && dt === 0) return { pos: { x: prev.x, y: prev.y }, hidden: t < prev.hiddenUntil }
+    const seek = !prev || dt < 0 || dt > seekMs
+    let pos = target
+    let hiddenUntil = seek ? -Infinity : prev.hiddenUntil
+    if (!seek) {
+      const dx = target.x - prev.x
+      const dy = target.y - prev.y
+      const d = Math.hypot(dx, dy)
+      if (!moving) {
+        if (d > 0.01) hiddenUntil = t + DRAGGED_HIDE_MS
+      } else if (t >= prev.hiddenUntil) {
+        const max = maxPerMs * dt
+        if (d > max) pos = { x: prev.x + (dx * max) / d, y: prev.y + (dy * max) / d }
+      }
+    }
+    this.last.set(id, { ...pos, t, hiddenUntil })
+    return { pos, hidden: t < hiddenUntil }
+  }
+}
+
+const DRAGGED_HIDE_MS = 350
+
+/** Values computed once per key (camera stops), so a later reflow cannot move them. */
+export class Memo<T> {
+  private map = new Map<string, T>()
+  /** `make` returns null when it cannot compute the value yet (nothing is stored). */
+  get(key: string, make: () => T | null, fallback: T): T {
+    const hit = this.map.get(key)
+    if (hit !== undefined) return hit
+    const v = make()
+    if (v === null) return fallback
+    this.map.set(key, v)
+    return v
   }
 }

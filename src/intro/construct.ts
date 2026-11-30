@@ -33,8 +33,30 @@ export type SectionPlan = { layers: Planned[]; segs: Seg[]; end: number }
 
 const MS_PER_MAJOR = 800
 const MAX_MAJORS = 6
-const TRANSIT_PX_PER_MS = 0.9
+// Average cursor speeds (page px per ms). With moveEase the peak is 4/3 of these,
+// so transits stay under ~1,000 px/s and drags under ~1,100 px/s, whatever the size.
+const TRANSIT_PX_PER_MS = 0.75
+const DRAW_PX_PER_MS = 0.8
 const MINOR_STEP = 110
+/** A short rest before and after each drag / typing run (mouse down, mouse up), so turns happen at rest. */
+const DWELL = 140
+/** Minimum gap between two layers appearing, so nothing pops in as a group. */
+const MIN_GAP = 22
+const GAP = 45
+
+/**
+ * Steady-speed move with short soft ramps: accelerate over the first quarter,
+ * glide at constant speed, settle over the last quarter (peak = 4/3 of average).
+ */
+export function moveEase(p: number) {
+  const a = 0.25
+  const v = 1 / (1 - a)
+  if (p <= 0) return 0
+  if (p >= 1) return 1
+  if (p < a) return (v * p * p) / (2 * a)
+  if (p > 1 - a) return 1 - (v * (1 - p) * (1 - p)) / (2 * a)
+  return v * (a / 2 + (p - a))
+}
 
 function alpha(c: string) {
   if (!c || c === 'transparent') return 0
@@ -98,9 +120,10 @@ export const startPoint = (l: Layer, r: Rect): Pt => (l.kind === 'text' ? { x: r
 
 function actionMs(l: Layer, r: Rect) {
   if (l.kind === 'text') return Math.min(950, Math.max(420, l.chars * 9))
-  if (l.kind === 'media') return 520
-  return Math.min(850, Math.max(420, (r.w + r.h) / 1.6))
+  // The drag goes corner to corner: its time follows the diagonal, never capped.
+  return Math.max(l.kind === 'media' ? 520 : 420, Math.hypot(r.w, r.h) / DRAW_PX_PER_MS)
 }
+const transitMs = (dist: number) => Math.max(300, dist / TRANSIT_PX_PER_MS)
 
 /**
  * Fit a builder's work into [t0, t0 + ms]. Majors are worked on one at a time by
@@ -108,29 +131,38 @@ function actionMs(l: Layer, r: Rect) {
  */
 export function plan(layers: Layer[], t0: number, ms: number, from: Pt, rectOf: (el: HTMLElement) => Rect): SectionPlan {
   if (!layers.length) return { layers: [], segs: [], end: t0 }
-  let count = Math.max(1, Math.min(MAX_MAJORS, Math.floor(ms / MS_PER_MAJOR)))
+  const count = Math.max(1, Math.min(MAX_MAJORS, Math.floor(ms / MS_PER_MAJOR)))
   const byScore = [...layers].sort((a, b) => b.score - a.score || a.idx - b.idx)
 
-  let majors: Layer[] = []
-  let segs: Seg[] = []
-  for (;;) {
-    majors = byScore.slice(0, count).sort((a, b) => a.idx - b.idx)
-    segs = []
+  // The cursor's work on a set of majors, in document order.
+  const sequence = (list: Layer[]) => {
+    const out: Seg[] = []
     let t = t0
     let at = from
-    for (const m of majors) {
+    for (const m of list) {
       const r = rectOf(m.el)
       const sp = startPoint(m, r)
-      const tr = Math.min(550, Math.max(220, Math.hypot(sp.x - at.x, sp.y - at.y) / TRANSIT_PX_PER_MS))
+      const tr = transitMs(Math.hypot(sp.x - at.x, sp.y - at.y))
       const ac = actionMs(m, r)
-      segs.push({ kind: 'transit', start: t, dur: tr, to: m as Planned })
-      segs.push({ kind: 'action', start: t + tr, dur: ac, layer: m as Planned })
-      t += tr + ac
-      at = m.kind === 'text' ? { x: r.x + Math.min(r.w, 400), y: r.y + r.h - 10 } : { x: r.x + r.w, y: r.y + r.h }
+      out.push({ kind: 'transit', start: t, dur: tr, to: m as Planned })
+      out.push({ kind: 'action', start: t + tr + DWELL, dur: ac, layer: m as Planned })
+      t += tr + DWELL + ac + DWELL
+      at = m.kind === 'text' ? { x: r.x, y: r.y + r.h - 10 } : { x: r.x + r.w, y: r.y + r.h }
     }
-    // Too much work for the window: cut a major rather than speed anything up.
-    if (t - t0 <= ms * 0.9 || count === 1) break
-    count--
+    return { segs: out, end: t }
+  }
+  // Take majors by importance while the work still fits (with room left for the
+  // cascade after the last one). A major that does not fit is skipped: steps are
+  // cut, nothing is ever sped up. If none fits, the section only cascades.
+  let majors: Layer[] = []
+  let segs: Seg[] = []
+  for (const cand of byScore) {
+    if (majors.length >= count) break
+    const next = [...majors, cand].sort((a, b) => a.idx - b.idx)
+    const seq = sequence(next)
+    if (seq.end - t0 > ms * 0.8) continue
+    majors = next
+    segs = seq.segs
   }
 
   const majorIdx = new Set(majors.map((m) => m.idx))
@@ -148,13 +180,21 @@ export function plan(layers: Layer[], t0: number, ms: number, from: Pt, rectOf: 
   // Minors attach to the last major before them (or the first one) and cascade.
   const groups = new Map<number, Planned[]>()
   for (const p of planned) {
-    if (p.major) continue
+    if (p.major || !majors.length) continue
     const owner = [...majors].reverse().find((m) => m.idx < p.idx) ?? majors[0]
     const list = groups.get(owner.idx) ?? []
     list.push(p)
     groups.set(owner.idx, list)
   }
   const end = t0 + ms
+  if (!majors.length) {
+    const list = planned
+    const step = Math.min(MINOR_STEP, Math.max(25, (ms - 400) / Math.max(1, list.length)))
+    list.forEach((p, k) => {
+      p.start = t0 + 200 + k * step
+      p.dur = p.kind === 'text' ? Math.min(420, Math.max(220, p.chars * 4)) : 280
+    })
+  }
   majors.forEach((m, i) => {
     const list = groups.get(m.idx) ?? []
     const s = actionOf.get(m.idx)!
@@ -176,16 +216,36 @@ export function plan(layers: Layer[], t0: number, ms: number, from: Pt, rectOf: 
     }
     return null
   }
+  /** When a layer becomes visible: text as typing starts, boxes once drawn. */
+  const appear = (p: Planned) => (p.kind === 'text' ? p.start : p.start + p.dur)
+  const pinned = new Set<Planned>()
   for (const p of planned) {
     if (!p.major) continue
     for (let a = parentLayer(p); a; a = parentLayer(a)) {
-      if (!a.major && a.start + a.dur > p.start) a.start = Math.max(t0, p.start - a.dur)
+      if (a.major) continue
+      pinned.add(a)
+      if (appear(a) <= p.start) continue
+      a.start = Math.max(t0, p.start - a.dur)
+      if (a.start + a.dur > p.start) a.dur = Math.max(60, p.start - a.start)
     }
   }
+  // Re-stagger strictly in document order, after the container clamp, so layers
+  // appear one after another (never several in the same instant).
+  const minors = planned.filter((p) => !p.major && !pinned.has(p))
+  const room = end - 60 - (t0 + 300)
+  const gap = Math.max(MIN_GAP, Math.min(GAP, room / Math.max(1, minors.length)))
+  let last = -Infinity
   for (const p of planned) {
     if (p.major) continue
     const a = parentLayer(p)
-    if (a && p.start < a.start + a.dur) p.start = Math.max(p.start, Math.min(a.start + a.dur, end - p.dur - 40))
+    if (pinned.has(p)) {
+      last = Math.max(last, appear(p))
+      continue
+    }
+    const latest = p.kind === 'text' ? end - p.dur - 20 : end - 40
+    const at = Math.min(latest, Math.max(appear(p), last + gap, a ? appear(a) + 20 : -Infinity))
+    p.start = p.kind === 'text' ? at : at - p.dur
+    last = at
   }
 
   // Rewrap: re-point the segments at the planned (timed) layer objects.

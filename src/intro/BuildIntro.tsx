@@ -35,10 +35,6 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
   const tRef = useRef(t)
   const agents = useMemo(() => new Map(chapter.agents.map((a) => [a.id, a])), [chapter])
 
-  useEffect(() => {
-    tRef.current = t
-  }, [t])
-
   // While the overlay covers the page: page is inert (no hidden focus targets) and
   // sits at the top, so the final frame of the preview matches it exactly.
   // Skip gets focus first, so Enter skips straight to the portfolio.
@@ -121,12 +117,16 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
   useEffect(() => {
     if (!finished || pop || reducedMotion) return
     let raf = 0
+    let painted = false
     const start = performance.now()
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / HANDOFF_MS)
       setHandoff(p)
-      if (p < 1) raf = requestAnimationFrame(tick)
-      else onClose()
+      // Paint one frame at exactly full size before the overlay goes.
+      if (p < 1 || !painted) {
+        painted = p >= 1
+        raf = requestAnimationFrame(tick)
+      } else onClose()
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
@@ -145,10 +145,13 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
     setPlaying(!reducedMotion)
   }
 
+  // Replay time lives in the rAF loop (tRef); only explicit seeks write it from here.
   const seek = (ms: number) => {
+    const next = Math.max(0, Math.min(run.durationMs, ms))
     setPlaying(false)
     setFinished(false)
-    setT(Math.max(0, Math.min(run.durationMs, ms)))
+    tRef.current = next
+    setT(next)
   }
 
   const togglePlay = () => {
@@ -237,7 +240,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       </footer>
 
       <p className="bi-sr" aria-live="polite">
-        {state.done ? `Build complete. ${run.scores.map((s) => `${s.label} ${s.value}`).join(', ')}.` : ''}
+        {state.done ? `Build complete. ${run.scores.map((s) => `${s.label} ${s.value}`).join(', ')}.` : `${state.phase} phase`}
       </p>
     </div>
   )

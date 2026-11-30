@@ -101,7 +101,7 @@
 /* Calm: idle agents dim and drop their name label; off-screen ones disappear. */
 .bi-cursor.is-idle { opacity: 0.45; }
 .bi-cursor.is-idle .bi-cursor__label { opacity: 0; }
-.bi-cursor.is-off, .bi-window.is-done .bi-cursor.is-idle { opacity: 0; }
+.bi-cursor.is-off, .bi-window.is-done .bi-cursor.is-idle { opacity: 0; transition-duration: 0.2s; }
 .bi-cursor.is-typing .bi-cursor__label::after { content: '▍'; margin-left: 2px; animation: bi-blink 1s steps(1) infinite; }
 @keyframes bi-blink { 50% { opacity: 0; } }
 
@@ -201,7 +201,7 @@
   .bi-phase { display: none; }
   .bi-badge__long { display: none; }
   .bi-badge__short { display: inline; }
-  .bi-brief button { padding: 0 10px; font-size: 12.5px; min-height: 34px; }
+  .bi-brief button { padding: 0 12px; font-size: 12.5px; min-height: 44px; }
   .bi-stage { margin: 0 10px; }
   .bi-strip { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 12px; row-gap: 8px; }
   .bi-chip { font-size: 11px; padding: 2px 8px 2px 6px; }
