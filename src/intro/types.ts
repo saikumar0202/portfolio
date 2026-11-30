@@ -66,6 +66,12 @@ export type Run = {
   realMs: number
   model?: string
   phases: { id: string; label: string; t: number }[]
+  /**
+   * Plain-English captions for non-engineers ("7 builder agents build the sections in
+   * parallel"), shown in the strip from `t` until the next one. Written by the generators,
+   * never by hand, and separate from the agents' own (recorded) messages, which stay as-is.
+   */
+  captions?: { t: number; text: string }[]
   tasks: Task[]
   scores: ScoreDef[]
   events: BuildEvent[]

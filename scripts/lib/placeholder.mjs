@@ -18,6 +18,30 @@ export const PLAN_HOLD = 1400 // ...except the plan overview, which starts in pl
 export const GLIDE_MS = 1000
 export const MAX_MOVING = 3
 export const SAY_GAP = 900 // the UI shows one chatter line, so says are >= 900 ms apart
+export const CAPTION_GAP = 1000 // plain-English captions stay up >= 1 s each
+
+// Plain-English caption per phase, for visitors who are not engineers. They describe what the
+// replay shows; the agents' own messages (real ones in a recorded run) are never rewritten.
+// Shared by both generators so every run carries them in build-log.json.
+export function captionsFor(run) {
+  const at = Object.fromEntries(run.phases.map((p) => [p.id, p.t]))
+  const builders = run.tasks.filter((t) => t.id.startsWith('build-')).length
+  const end = run.events.find((e) => e.type === 'scores')?.t ?? at.ship
+  // First fix after review starts: a builder's fix line or a non-release commit.
+  const fixT = run.events.find((e) => e.t >= at.review && ((e.type === 'say' && e.kind === 'fix') || (e.type === 'commit' && e.agent !== 'orch')))?.t
+  const caps = [
+    { t: 0, text: 'Planning the page: one task per section' },
+    { t: at.build, text: `${builders} builder agents build the sections in parallel` },
+    { t: at.style, text: 'A style agent applies the site’s fonts and colours' },
+    { t: at.review, text: 'Reviewers check speed, accessibility and security on desktop, tablet and phone' },
+  ]
+  if (fixT !== undefined) {
+    const t = Math.min(fixT, end - CAPTION_GAP)
+    if (t >= at.review + CAPTION_GAP) caps.push({ t, text: 'Fixing what the reviewers found, then checking again' })
+  }
+  caps.push({ t: end, text: 'Done — this is the real site' })
+  return caps.filter((c) => c.t !== undefined).map((c) => ({ t: Math.round(c.t), text: c.text }))
+}
 
 export const agents = [
   { id: 'orch', name: 'Orchestrator', role: 'orchestrator', color: '#e879f9' },
@@ -100,9 +124,13 @@ const plans = {
   },
   bold: {
     commands: [
-      '/brief bold — big headline, accent forward, work up front · /split 7 sections → 7 builders in parallel · order hero, projects, nav, experience, about, skills, contact',
-      '/review a11y → perf → security @ 1280 · 768 · 375',
+      'Bold brief: big headline, work up front. 7 sections, one builder each, all working in parallel.',
+      'After the build: accessibility, speed and security checks on desktop, tablet and phone.',
     ],
+    // Simulated run: chat lines are written in plain English (the recorded Minimal run keeps its real lines).
+    styleSay: 'Applying the site’s own fonts and colours. No new styles.',
+    reviewSay: 'Checks start: accessibility, then speed, then security, on desktop, tablet and phone.',
+    summary: (first, fixed) => `${first} of ${first + fixed} tasks passed first time, ${fixed} after fixes. Every check passes on desktop, tablet and phone.`,
     order: ['hero', 'projects', 'nav', 'experience', 'about', 'skills', 'contact'],
     reviewers: ['a11y', 'perf', 'sec'],
     chatter: [
@@ -114,30 +142,30 @@ const plans = {
         {
           id: 'f-contrast', reviewer: 'a11y', builder: 'hero', task: 'build-hero', sel: '.hero__tagline', severity: 'high',
           css: '#top .hero__tagline{color:#3d4352!important}',
-          text: 'Tagline #3D4352 on #0B0D12 is 1.9:1. Contrast too low.',
-          fix: 'Tagline back on --subtle (#7E8698), 5.0:1.', commit: 'a11y(hero): tagline contrast to --subtle',
+          text: 'The tagline is too faint to read (contrast 1.9:1, needs 4.5:1).',
+          fix: 'Tagline is readable again: contrast 5.0:1.', commit: 'a11y(hero): tagline contrast to --subtle',
         },
         {
           id: 'f-rel', reviewer: 'sec', builder: 'nav', task: 'build-nav', sel: '.header .btn', severity: 'medium',
           css: '',
-          text: 'Header “Résumé” opens a new tab without rel. Add rel="noreferrer".',
-          fix: '+ rel="noreferrer" on the Résumé link.', commit: 'sec(nav): rel=noreferrer on résumé link',
+          text: 'The Résumé link opens a new tab without the usual safety setting (rel="noreferrer"). Add it.',
+          fix: 'Added rel="noreferrer" to the Résumé link.', commit: 'sec(nav): rel=noreferrer on résumé link',
         },
       ],
       768: [
         {
           id: 'f-perf', reviewer: 'perf', builder: 'hero', task: 'build-hero', sel: '.hero__name', severity: 'medium',
           css: '#top .hero__name{text-shadow:0 0 28px rgba(245,181,68,.55),0 0 56px rgba(245,181,68,.35)}',
-          text: 'Headline glow: two large text-shadows cost ~11 ms paint at 768 px. The headline is bold enough without it.',
-          fix: 'Dropped the glow, kept the 800 weight.', commit: 'perf(hero): remove headline text-shadow',
+          text: 'The headline glow slows down drawing the page on tablets (~11 ms a frame). The headline is bold enough without it.',
+          fix: 'Removed the glow, kept the heavy font weight.', commit: 'perf(hero): remove headline text-shadow',
         },
       ],
       375: [
         {
           id: 'f-mobile', reviewer: 'a11y', builder: 'hero', task: 'build-hero', sel: '.hero__name', severity: 'high',
           css: '@media (max-width:720px){#top .hero__name{white-space:nowrap;font-size:64px}}',
-          text: '375 px: headline too long. “Anapuram.” runs off screen and gets clipped.',
-          fix: 'The name wraps again and uses the clamp() size.', commit: 'fix(hero): let the headline wrap on mobile',
+          text: 'On phones the headline is too long: “Anapuram.” runs off the screen.',
+          fix: 'The name wraps onto two lines on phones again.', commit: 'fix(hero): let the headline wrap on mobile',
           camera: '#top',
         },
       ],
@@ -224,7 +252,7 @@ export function buildRun(briefId) {
   // One glide only: a second one (at S + 1000) would still be moving when the three
   // reviewers enter, and its say sits >= 900 ms before the review command.
   cursor(S, 'style', '#about .prose p:first-child', 'select', 0.2, 0.5)
-  say(S + 100, 'style', 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
+  say(S + 100, 'style', plan.styleSay ?? 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
   push(S + 300, 'style', { layer: 'fonts' })
   introduce(S + 300, 'style')
   push(S + 900, 'style', { layer: 'colors' })
@@ -237,7 +265,7 @@ export function buildRun(briefId) {
   // comment pin and commit.
   const R = 9800
   const reviewerName = (r) => nameOf(r).replace(' reviewer', '')
-  say(R, 'orch', `Review: ${plan.reviewers.map(reviewerName).join(' → ')} at 1280 · 768 · 375.`, 'all', 'command')
+  say(R, 'orch', plan.reviewSay ?? `Review: ${plan.reviewers.map(reviewerName).join(' → ')} at 1280 · 768 · 375.`, 'all', 'command')
   const lastGlide = new Map()
   const glide = (t, agent, sel, act, x, y) => {
     cursor(t, agent, sel, act, x, y)
@@ -281,7 +309,7 @@ export function buildRun(briefId) {
   const flagged = new Set(allFlaws.map((f) => f.task))
   const passAt = R + 7100
   for (const tk of tasks) task(passAt, tk.id, 'done')
-  say(passAt, plan.reviewers[0], `${tasks.length - flagged.size} of ${tasks.length} passed first time, ${flagged.size} after rework. All green at 3 widths.`, 'orch')
+  say(passAt, plan.reviewers[0], plan.summary ? plan.summary(tasks.length - flagged.size, flagged.size) : `${tasks.length - flagged.size} of ${tasks.length} passed first time, ${flagged.size} after rework. All green at 3 widths.`, 'orch')
 
   // ---------- Ship: device width, top of page, scores ----------
   // (No "Shipping." line: it would land 100 ms after the summary. The release commit says it.)
@@ -304,7 +332,7 @@ export function buildRun(briefId) {
 
   events.sort((a, b) => a.t - b.t)
 
-  return {
+  const run = {
     brief: briefId,
     durationMs: DURATION,
     realMs,
@@ -323,6 +351,7 @@ export function buildRun(briefId) {
     ],
     events,
   }
+  return { ...run, captions: captionsFor(run) }
 }
 
 // Fails loudly if a run breaks the motion rules.
@@ -380,6 +409,13 @@ export function checkMotion(run, sectionDefs) {
   for (let i = 1; i < says.length; i++) {
     const gap = says[i].t - says[i - 1].t
     if (gap < SAY_GAP) errs.push(`say at ${says[i].t} ms is only ${gap} ms after the previous one (one chatter line on screen)`)
+  }
+
+  const caps = run.captions ?? []
+  if (!caps.length) errs.push('no plain-English captions')
+  for (let i = 1; i < caps.length; i++) {
+    const gap = caps[i].t - caps[i - 1].t
+    if (gap < CAPTION_GAP) errs.push(`caption at ${caps[i].t} ms is only ${gap} ms after the previous one`)
   }
 
   const last = Math.max(...run.events.map((e) => e.t))

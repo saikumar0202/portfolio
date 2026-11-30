@@ -62,8 +62,14 @@ check 1280, 768 and 375 px widths, leave comments and send work back. At the end
 preview grows to fill the screen and hands off to the real page with no jump, then the
 overlay is removed.
 
-- **Skip intro** is pinned top-right from the first frame (it is in the main bundle, so it
-  shows before the intro code loads). **Esc** also skips. The page behind is `inert` while covered.
+- From the first frame (main bundle, before the intro code loads) the top bar says who this is and
+  what is playing ("Sai Kumar Anapuram · Senior Frontend Engineer (React, TypeScript)" / "Watch the
+  AI agents I direct build this page"), with a **Résumé** button (the same PDF as the page, new tab)
+  next to **Skip intro**, pinned top-right. **Esc** also skips. The page behind is `inert` while covered.
+  Every intro control is at least 44 px tall.
+- Each run carries plain-English **captions** ("7 builder agents build the sections in parallel",
+  "Reviewers check speed, accessibility and security on desktop, tablet and phone", ...) shown in the
+  strip; the agents' own messages stay underneath, unchanged (the Minimal run's are real).
 - No autoplay with `?intro=off`, a deep link (`/#projects`), `prefers-reduced-motion`, or a
   second visit in the same session. `?intro=on` forces it. **Replay the build** in the footer replays it.
 - The preview is a same-origin iframe of `/?intro=off` (so `vercel.json` allows `SAMEORIGIN` framing only).
@@ -86,7 +92,7 @@ overlay is removed.
 | Overlay, preview, cursors, handoff | `src/intro/BuildIntro.tsx`, `src/intro/Preview.tsx`, `src/intro/intro.css` |
 | Element-by-element construction (layers, plan, typing) and the design-tool overlay model | `src/intro/construct.ts`, `src/intro/layers.ts` |
 | Autoplay rules | `src/intro/shouldPlay.ts` |
-| First-frame Skip shell | `IntroShell` in `src/App.tsx`, `.bi-skip` in `src/styles.css` |
+| First-frame shell and top bar (who + caption, Résumé, Skip) | `IntroShell` in `src/App.tsx`, `src/intro/IntroHeader.tsx` (shared with the intro), `.bi-top` / `.bi-who` / `.bi-skip` in `src/styles.css` |
 | Real-run converter (capture → replay data) | `scripts/capture-to-build-log.mjs`, capture in `recordings/v1-minimal/` |
 | Simulated data generator, shared choreography + motion rules | `scripts/make-placeholder-log.mjs`, `scripts/lib/placeholder.mjs` |
 
@@ -95,7 +101,9 @@ overlay is removed.
 its agents, sections, briefs (Minimal / Bold), one **run** per brief, and the
 "How I built this" text. Each run is a timed list of events: `cursor`, `say`, `task`,
 `section`, `style`, `viewport`, `camera`, `comment`, `resolve`, `flaw`, `commit`,
-`meter` and `scores`.
+`meter` and `scores`, plus its plain-English `captions` (`{ t, text }`, one per phase plus
+"fixing" once fixes start). Both generators write the captions with `captionsFor()` in
+`scripts/lib/placeholder.mjs`; `checkMotion` requires them and keeps them >= 1 s apart.
 
 ### Re-recording the build
 

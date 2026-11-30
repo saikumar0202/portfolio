@@ -420,22 +420,54 @@ a:hover { color: var(--accent); }
   .jarvis-facts { flex-direction: column; gap: 9px; }
 }
 
-/* ---------- Build intro: Skip button + first-frame shell ----------
-   Lives in the main bundle so Skip is on screen from the very first frame,
-   before the intro chunk has loaded. The intro's own top bar puts its Skip
-   in exactly the same spot. */
-.bi-shell { position: fixed; inset: 0; z-index: 1000; background: #07090d; }
-.bi-shell .bi-skip { position: absolute; top: 12px; right: 20px; }
+/* ---------- Build intro: top bar + first-frame shell ----------
+   Lives in the main bundle so the top bar (who this is, what is playing, Résumé, Skip)
+   is on screen from the very first frame, before the intro chunk has loaded. The intro
+   renders the same markup (src/intro/IntroHeader.tsx) in exactly the same place.
+   Every line has a fixed line height and never wraps, so the bar's height does not change
+   when the web fonts arrive (the preview window below it must not shift). */
+.bi-shell { position: fixed; inset: 0; z-index: 1000; background: #07090d; color: var(--text); font-size: 13px; line-height: 1.45; }
+.bi-top {
+  flex: none; display: grid; align-items: center; gap: 8px 16px; padding: 12px 20px;
+  grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'who brief actions';
+}
+.bi-who { grid-area: who; min-width: 0; }
+.bi-who p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bi-who__id { font-size: 15px; line-height: 22px; color: var(--text); }
+.bi-who__name { font-weight: 800; }
+.bi-who__sep { color: var(--subtle); }
+.bi-who__role { font-weight: 600; }
+.bi-who__sub { font-size: 13px; line-height: 20px; color: var(--text-2); }
+/* 52 px = the brief toggle's height, so the shell's row is exactly as tall as the intro's. */
+.bi-actions { grid-area: actions; justify-self: end; display: flex; align-items: center; gap: 8px; min-height: 52px; }
+.bi-resume, .bi-skip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+  font: inherit; font-weight: 800; font-size: 16px; min-height: 48px; padding: 0 22px; border-radius: 12px; cursor: pointer;
+}
+.bi-resume { font-weight: 700; padding: 0 16px; color: var(--text); background: none; border: 1px solid var(--border-strong); text-decoration: none; }
+.bi-resume:hover { background: var(--surface-solid); }
 .bi-skip {
-  justify-self: end;
-  font: inherit; font-weight: 800; font-size: 16px; cursor: pointer;
-  min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0;
-  background: var(--accent); color: var(--bg);
+  border: 0; background: var(--accent); color: var(--bg);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .bi-skip:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
-.bi-skip:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.bi-skip:focus-visible, .bi-resume:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+/* Narrower screens: brief toggle + buttons on the first row, the caption on its own row. */
+@media (max-width: 1023px) {
+  .bi-top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'brief . actions' 'who who who'; }
+}
 @media (max-width: 640px) {
-  .bi-skip { font-size: 15px; padding: 0 16px; min-height: 46px; }
-  .bi-shell .bi-skip { top: 10px; right: 12px; }
+  .bi-top { padding: 10px 12px; column-gap: 8px; }
+  .bi-resume, .bi-skip { font-size: 15px; padding: 0 14px; min-height: 46px; }
+  .bi-resume { padding: 0 12px; }
+  /* Name, role and the sentence each get a line. */
+  .bi-who__sep { display: none; }
+  .bi-who__name, .bi-who__role { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .bi-who__id { font-size: 15px; line-height: 20px; }
+  .bi-who__role { font-size: 13px; line-height: 18px; color: var(--text-2); }
+  .bi-who__sub { font-size: 13px; line-height: 18px; }
+}
+@media (max-width: 380px) {
+  .bi-actions { gap: 6px; }
+  .bi-resume, .bi-skip { font-size: 14px; padding: 0 10px; }
 }

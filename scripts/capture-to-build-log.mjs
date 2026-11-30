@@ -20,7 +20,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { formatLog } from './lib/format-log.mjs'
-import { agents, sections, briefs, buildRun, checkMotion, DURATION, SAY_GAP } from './lib/placeholder.mjs'
+import { agents, sections, briefs, buildRun, captionsFor, checkMotion, DURATION, SAY_GAP } from './lib/placeholder.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CAP = join(ROOT, 'recordings/v1-minimal')
@@ -380,6 +380,8 @@ const recordedRun = {
   scores,
   events: out,
 }
+// Plain-English captions sit beside the recorded messages; the messages themselves are unchanged.
+recordedRun.captions = captionsFor(recordedRun)
 
 // ---------- Bold stays simulated ----------
 const [, boldSim] = briefs.map((b) => buildRun(b.id))

@@ -235,6 +235,32 @@
             {"t":18400,"type":"meter","tokensIn":12631786,"tokensOut":84789,"costUsd":5.642,"realMs":429564},
             {"t":18800,"type":"meter","tokensIn":12631786,"tokensOut":84789,"costUsd":5.642,"realMs":445927},
             {"t":19200,"type":"meter","tokensIn":13194682,"tokensOut":94987,"costUsd":6.1185,"realMs":462290}
+          ],
+          "captions": [
+            {
+              "t": 0,
+              "text": "Planning the page: one task per section"
+            },
+            {
+              "t": 1400,
+              "text": "7 builder agents build the sections in parallel"
+            },
+            {
+              "t": 8700,
+              "text": "A style agent applies the site’s fonts and colours"
+            },
+            {
+              "t": 9800,
+              "text": "Reviewers check speed, accessibility and security on desktop, tablet and phone"
+            },
+            {
+              "t": 16300,
+              "text": "Fixing what the reviewers found, then checking again"
+            },
+            {
+              "t": 17600,
+              "text": "Done — this is the real site"
+            }
           ]
         },
         {
@@ -274,7 +300,7 @@
             {"t":0,"type":"section","section":"skills","state":"empty"},
             {"t":0,"type":"section","section":"contact","state":"empty"},
             {"t":0,"type":"meter","tokensIn":0,"tokensOut":0,"costUsd":0,"realMs":0},
-            {"t":100,"type":"say","agent":"orch","to":"all","text":"/brief bold — big headline, accent forward, work up front · /split 7 sections → 7 builders in parallel · order hero, projects, nav, experience, about, skills, contact","kind":"command"},
+            {"t":100,"type":"say","agent":"orch","to":"all","text":"Bold brief: big headline, work up front. 7 sections, one builder each, all working in parallel.","kind":"command"},
             {"t":150,"type":"cursor","agent":"orch","to":{"sel":"#top","x":0.5,"y":0.3},"act":"move"},
             {"t":300,"type":"task","task":"build-hero","status":"assigned"},
             {"t":380,"type":"task","task":"build-projects","status":"assigned"},
@@ -285,7 +311,7 @@
             {"t":700,"type":"task","task":"build-skills","status":"assigned"},
             {"t":780,"type":"task","task":"build-contact","status":"assigned"},
             {"t":860,"type":"task","task":"style-tokens","status":"assigned"},
-            {"t":1000,"type":"say","agent":"orch","to":"all","text":"/review a11y → perf → security @ 1280 · 768 · 375","kind":"command"},
+            {"t":1000,"type":"say","agent":"orch","to":"all","text":"After the build: accessibility, speed and security checks on desktop, tablet and phone.","kind":"command"},
             {"t":1000,"type":"meter","tokensIn":37201,"tokensOut":5302,"costUsd":0.1911,"realMs":46458},
             {"t":1400,"type":"camera","sel":"#top","zoom":"width"},
             {"t":1400,"type":"task","task":"build-hero","status":"building"},
@@ -347,14 +373,14 @@
             {"t":8670,"type":"commit","sha":"e35e170","agent":"experience","message":"feat(experience): timeline of 4 roles"},
             {"t":8700,"type":"task","task":"style-tokens","status":"building"},
             {"t":8700,"type":"cursor","agent":"style","to":{"sel":"#about .prose p:first-child","x":0.2,"y":0.5},"act":"select"},
-            {"t":8800,"type":"say","agent":"style","to":"all","text":"Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.","kind":"chat"},
+            {"t":8800,"type":"say","agent":"style","to":"all","text":"Applying the site’s own fonts and colours. No new styles.","kind":"chat"},
             {"t":9000,"type":"style","layer":"fonts"},
             {"t":9000,"type":"meter","tokensIn":281967,"tokensOut":40187,"costUsd":1.4487,"realMs":418125},
             {"t":9500,"type":"meter","tokensIn":293926,"tokensOut":41891,"costUsd":1.5101,"realMs":441354},
             {"t":9600,"type":"style","layer":"colors"},
             {"t":9700,"type":"task","task":"style-tokens","status":"review"},
             {"t":9720,"type":"commit","sha":"2be0edf","agent":"style","message":"style: apply type + colour tokens"},
-            {"t":9800,"type":"say","agent":"orch","to":"all","text":"Review: A11y → Perf → Security at 1280 · 768 · 375.","kind":"command"},
+            {"t":9800,"type":"say","agent":"orch","to":"all","text":"Checks start: accessibility, then speed, then security, on desktop, tablet and phone.","kind":"command"},
             {"t":9800,"type":"viewport","width":1280},
             {"t":9800,"type":"camera","sel":"#top","zoom":"width"},
             {"t":9900,"type":"cursor","agent":"a11y","to":{"sel":".hero__tagline","x":0.7,"y":0.3},"act":"move"},
@@ -362,17 +388,17 @@
             {"t":10050,"type":"cursor","agent":"perf","to":{"sel":".hero__name","x":0.7,"y":0.3},"act":"move"},
             {"t":10200,"type":"cursor","agent":"sec","to":{"sel":".header .btn","x":0.7,"y":0.3},"act":"move"},
             {"t":10500,"type":"meter","tokensIn":316567,"tokensOut":45118,"costUsd":1.6265,"realMs":487813},
-            {"t":10700,"type":"comment","id":"f-contrast","agent":"a11y","sel":".hero__tagline","severity":"high","text":"Tagline #3D4352 on #0B0D12 is 1.9:1. Contrast too low.","viewport":1280},
-            {"t":10700,"type":"say","agent":"a11y","to":"hero","text":"Tagline #3D4352 on #0B0D12 is 1.9:1. Contrast too low.","kind":"review"},
+            {"t":10700,"type":"comment","id":"f-contrast","agent":"a11y","sel":".hero__tagline","severity":"high","text":"The tagline is too faint to read (contrast 1.9:1, needs 4.5:1).","viewport":1280},
+            {"t":10700,"type":"say","agent":"a11y","to":"hero","text":"The tagline is too faint to read (contrast 1.9:1, needs 4.5:1).","kind":"review"},
             {"t":10780,"type":"task","task":"build-hero","status":"rework"},
-            {"t":10900,"type":"comment","id":"f-rel","agent":"sec","sel":".header .btn","severity":"medium","text":"Header “Résumé” opens a new tab without rel. Add rel=\"noreferrer\".","viewport":1280},
+            {"t":10900,"type":"comment","id":"f-rel","agent":"sec","sel":".header .btn","severity":"medium","text":"The Résumé link opens a new tab without the usual safety setting (rel=\"noreferrer\"). Add it.","viewport":1280},
             {"t":10980,"type":"task","task":"build-nav","status":"rework"},
             {"t":11000,"type":"meter","tokensIn":327234,"tokensOut":46638,"costUsd":1.6813,"realMs":511042},
             {"t":11200,"type":"cursor","agent":"hero","to":{"sel":".hero__tagline","x":0.25,"y":0.5},"act":"type"},
             {"t":11400,"type":"cursor","agent":"nav","to":{"sel":".header .btn","x":0.25,"y":0.5},"act":"type"},
             {"t":11500,"type":"meter","tokensIn":337455,"tokensOut":48095,"costUsd":1.7338,"realMs":534271},
             {"t":11700,"type":"flaw","id":"f-contrast","css":"#top .hero__tagline{color:#3d4352!important}","on":false},
-            {"t":11700,"type":"say","agent":"hero","to":"a11y","text":"Tagline back on --subtle (#7E8698), 5.0:1.","kind":"fix"},
+            {"t":11700,"type":"say","agent":"hero","to":"a11y","text":"Tagline is readable again: contrast 5.0:1.","kind":"fix"},
             {"t":11750,"type":"commit","sha":"fc63be6","agent":"hero","message":"a11y(hero): tagline contrast to --subtle"},
             {"t":11950,"type":"commit","sha":"36e859b","agent":"nav","message":"sec(nav): rel=noreferrer on résumé link"},
             {"t":12000,"type":"meter","tokensIn":347221,"tokensOut":49487,"costUsd":1.784,"realMs":557500},
@@ -383,14 +409,14 @@
             {"t":12300,"type":"viewport","width":768},
             {"t":12500,"type":"meter","tokensIn":356524,"tokensOut":50813,"costUsd":1.8318,"realMs":580729},
             {"t":13000,"type":"meter","tokensIn":365353,"tokensOut":52071,"costUsd":1.8771,"realMs":603958},
-            {"t":13200,"type":"comment","id":"f-perf","agent":"perf","sel":".hero__name","severity":"medium","text":"Headline glow: two large text-shadows cost ~11 ms paint at 768 px. The headline is bold enough without it.","viewport":768},
-            {"t":13200,"type":"say","agent":"perf","to":"hero","text":"Headline glow: two large text-shadows cost ~11 ms paint at 768 px. The headline is bold enough without it.","kind":"review"},
+            {"t":13200,"type":"comment","id":"f-perf","agent":"perf","sel":".hero__name","severity":"medium","text":"The headline glow slows down drawing the page on tablets (~11 ms a frame). The headline is bold enough without it.","viewport":768},
+            {"t":13200,"type":"say","agent":"perf","to":"hero","text":"The headline glow slows down drawing the page on tablets (~11 ms a frame). The headline is bold enough without it.","kind":"review"},
             {"t":13280,"type":"task","task":"build-hero","status":"rework"},
             {"t":13500,"type":"meter","tokensIn":373698,"tokensOut":53261,"costUsd":1.92,"realMs":627188},
             {"t":13600,"type":"cursor","agent":"hero","to":{"sel":".hero__name","x":0.25,"y":0.5},"act":"type"},
             {"t":14000,"type":"meter","tokensIn":381544,"tokensOut":54379,"costUsd":1.9603,"realMs":650417},
             {"t":14100,"type":"flaw","id":"f-perf","css":"#top .hero__name{text-shadow:0 0 28px rgba(245,181,68,.55),0 0 56px rgba(245,181,68,.35)}","on":false},
-            {"t":14100,"type":"say","agent":"hero","to":"perf","text":"Dropped the glow, kept the 800 weight.","kind":"fix"},
+            {"t":14100,"type":"say","agent":"hero","to":"perf","text":"Removed the glow, kept the heavy font weight.","kind":"fix"},
             {"t":14150,"type":"commit","sha":"5b634ff","agent":"hero","message":"perf(hero): remove headline text-shadow"},
             {"t":14500,"type":"resolve","id":"f-perf","agent":"perf","text":"Re-checked. Fixed."},
             {"t":14500,"type":"task","task":"build-hero","status":"review"},
@@ -398,8 +424,8 @@
             {"t":14600,"type":"viewport","width":375},
             {"t":14850,"type":"cursor","agent":"a11y","to":{"sel":".hero__name","x":0.7,"y":0.3},"act":"select"},
             {"t":15000,"type":"meter","tokensIn":395689,"tokensOut":56395,"costUsd":2.033,"realMs":696875},
-            {"t":15500,"type":"comment","id":"f-mobile","agent":"a11y","sel":".hero__name","severity":"high","text":"375 px: headline too long. “Anapuram.” runs off screen and gets clipped.","viewport":375},
-            {"t":15500,"type":"say","agent":"a11y","to":"hero","text":"375 px: headline too long. “Anapuram.” runs off screen and gets clipped.","kind":"review"},
+            {"t":15500,"type":"comment","id":"f-mobile","agent":"a11y","sel":".hero__name","severity":"high","text":"On phones the headline is too long: “Anapuram.” runs off the screen.","viewport":375},
+            {"t":15500,"type":"say","agent":"a11y","to":"hero","text":"On phones the headline is too long: “Anapuram.” runs off the screen.","kind":"review"},
             {"t":15500,"type":"meter","tokensIn":401952,"tokensOut":57288,"costUsd":2.0652,"realMs":720104},
             {"t":15580,"type":"task","task":"build-hero","status":"rework"},
             {"t":15900,"type":"cursor","agent":"hero","to":{"sel":".hero__name","x":0.25,"y":0.5},"act":"type"},
@@ -417,7 +443,7 @@
             {"t":16900,"type":"task","task":"build-skills","status":"done"},
             {"t":16900,"type":"task","task":"build-contact","status":"done"},
             {"t":16900,"type":"task","task":"style-tokens","status":"done"},
-            {"t":16900,"type":"say","agent":"a11y","to":"orch","text":"6 of 8 passed first time, 2 after rework. All green at 3 widths.","kind":"chat"},
+            {"t":16900,"type":"say","agent":"a11y","to":"orch","text":"6 of 8 tasks passed first time, 2 after fixes. Every check passes on desktop, tablet and phone.","kind":"chat"},
             {"t":16900,"type":"viewport","width":"device"},
             {"t":16900,"type":"camera","sel":"#top","zoom":"width"},
             {"t":17000,"type":"meter","tokensIn":417237,"tokensOut":59466,"costUsd":2.1437,"realMs":789792},
@@ -427,6 +453,32 @@
             {"t":18000,"type":"meter","tokensIn":424159,"tokensOut":60453,"costUsd":2.1793,"realMs":836250},
             {"t":18500,"type":"meter","tokensIn":426464,"tokensOut":60781,"costUsd":2.1911,"realMs":859479},
             {"t":19000,"type":"meter","tokensIn":427817,"tokensOut":60974,"costUsd":2.1981,"realMs":882708}
+          ],
+          "captions": [
+            {
+              "t": 0,
+              "text": "Planning the page: one task per section"
+            },
+            {
+              "t": 1400,
+              "text": "7 builder agents build the sections in parallel"
+            },
+            {
+              "t": 8700,
+              "text": "A style agent applies the site’s fonts and colours"
+            },
+            {
+              "t": 9800,
+              "text": "Reviewers check speed, accessibility and security on desktop, tablet and phone"
+            },
+            {
+              "t": 11700,
+              "text": "Fixing what the reviewers found, then checking again"
+            },
+            {
+              "t": 17500,
+              "text": "Done — this is the real site"
+            }
           ],
           "provenance": {
             "kind": "simulated",

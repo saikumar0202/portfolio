@@ -26,6 +26,8 @@ export type Width = number | 'device'
 export type ReplayState = {
   t: number
   phase: string
+  /** The run's plain-English caption at `t` ('' if the run has none). */
+  caption: string
   /** t0/ms: the build window of a section under construction ('type'). */
   sections: Record<string, { state: SectionState; progress: number; t0: number; ms: number }>
   fonts: boolean
@@ -171,10 +173,13 @@ export function stateAt(run: Run, t: number): ReplayState {
 
   let phase = run.phases[0]?.label ?? ''
   for (const ph of run.phases) if (ph.t <= t) phase = ph.label
+  let caption = run.captions?.[0]?.text ?? ''
+  for (const c of run.captions ?? []) if (c.t <= t) caption = c.text
 
   return {
     t,
     phase,
+    caption,
     sections,
     fonts,
     colors,

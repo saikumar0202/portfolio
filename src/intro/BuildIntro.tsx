@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import logJson from './build-log.json'
+import { IntroTop } from './IntroHeader'
 import { Preview } from './Preview'
 import { formatDuration, formatTokens, stateAt, type ReplayState } from './replay'
 import type { Agent, BuildLog, Provenance, Run, TaskStatus } from './types'
@@ -173,29 +174,24 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       className={`bi ${handoff > 0 ? 'is-handoff' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Intro: watch agents build this page"
+      aria-label="Intro: watch AI agents build this page"
       style={{ ['--chrome' as string]: String(1 - Math.min(1, handoff * 2.5)) }}
     >
-      <header className="bi-top">
-        <div className="bi-top__title">
-          <span className="bi-phase">{state.done ? 'Built' : state.phase}</span>
-          <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={provenance.note}>
-            <span className="bi-badge__long">{provenance.label}</span>
-            <span className="bi-badge__short">{simulated ? 'Simulated' : 'Real run'}</span>
-          </span>
-        </div>
-        <div className="bi-brief" role="group" aria-label="Brief">
-          {chapter.briefs.map((b) => (
-            <button key={b.id} type="button" aria-pressed={brief === b.id} title={`${b.summary} ${isSim(b.id) ? '(simulated data)' : '(real recorded run)'}`} onClick={() => chooseBrief(b.id)}>
-              {b.label}
-              <span className="bi-brief__kind">{isSim(b.id) ? 'sim' : 'real'}</span>
-            </button>
-          ))}
-        </div>
-        <button ref={skipRef} type="button" className="bi-skip" onClick={onClose}>
-          {state.done ? 'Enter site' : 'Skip intro'} <span aria-hidden="true">→</span>
-        </button>
-      </header>
+      <IntroTop
+        onSkip={onClose}
+        skipRef={skipRef}
+        done={state.done}
+        middle={
+          <div className="bi-brief" role="group" aria-label="Design brief">
+            {chapter.briefs.map((b) => (
+              <button key={b.id} type="button" aria-pressed={brief === b.id} title={`${b.summary} ${isSim(b.id) ? '(simulated data)' : '(real recorded run)'}`} onClick={() => chooseBrief(b.id)}>
+                {b.label}
+                <span className="bi-brief__kind">{isSim(b.id) ? 'sim' : 'real'}</span>
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <Preview chapter={chapter} run={run} state={state} agents={agents} deviceWidth={deviceWidth} handoff={handoff} onReady={onReady} />
 
@@ -211,6 +207,14 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
             )
           })}
         </ul>
+        <p className="bi-now">
+          <span className="bi-phase">{state.done ? 'Built' : state.phase}</span>
+          <span className="bi-now__text">{state.caption}</span>
+          <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={provenance.note}>
+            <span className="bi-badge__long">{provenance.label}</span>
+            <span className="bi-badge__short">{simulated ? 'Simulated' : 'Real run'}</span>
+          </span>
+        </p>
         <div className="bi-line">
           {state.showScores ? (
             <Scores run={run} simulated={simulated} />
@@ -290,14 +294,15 @@ function Details({ provenance, run, state, simulated, playing, togglePlay, seek 
   return (
     <div className="bi-details">
       <h2>Build details {simulated && <span className="bi-sim">Simulated</span>}</h2>
-      <div className="bi-meter">
-        <div><span>Tokens in</span><b>{formatTokens(m.tokensIn)}</b></div>
-        <div><span>Tokens out</span><b>{formatTokens(m.tokensOut)}</b></div>
-        <div><span>Cost</span><b>${m.costUsd.toFixed(2)}</b></div>
-        <div><span>Real time</span><b>{formatDuration(m.realMs)}</b></div>
+      <h3 id="bi-meter-title">So far in this run, at this point of the replay</h3>
+      <div className="bi-meter" role="group" aria-labelledby="bi-meter-title">
+        <div><span>Tokens in so far</span><b>{formatTokens(m.tokensIn)}</b></div>
+        <div><span>Tokens out so far</span><b>{formatTokens(m.tokensOut)}</b></div>
+        <div><span>Cost so far</span><b>${m.costUsd.toFixed(2)}</b></div>
+        <div><span>Real time elapsed so far</span><b>{formatDuration(m.realMs)}</b></div>
       </div>
       <p className="bi-note">
-        {formatDuration(run.realMs)} of agent work replayed in {formatDuration(run.durationMs)}.
+        Whole run: {formatDuration(run.realMs)} of real agent work, replayed here in {formatDuration(run.durationMs)}.
         {provenance.note ? ` ${provenance.note}` : ''}
       </p>
 
@@ -341,7 +346,7 @@ function Details({ provenance, run, state, simulated, playing, togglePlay, seek 
         {[...state.commits].reverse().map((c) => (
           <li key={c.sha}><code>{c.sha}</code> {c.message}</li>
         ))}
-        {!state.commits.length && <li className="bi-empty">Nothing shipped yet.</li>}
+        {!state.commits.length && <li className="bi-empty">No commits yet</li>}
       </ol>
     </div>
   )

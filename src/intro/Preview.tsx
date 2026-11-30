@@ -45,8 +45,10 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
     readyRef.current = onReady
   }, [onReady])
 
-  // Where the stage slot sits inside the (full-viewport) overlay.
-  useEffect(() => {
+  // Where the stage slot sits inside the (full-viewport) overlay. Measured before the first
+  // paint (layout effect): measuring after it painted the window at a default box first and
+  // then jumped it into place, a large layout shift (mobile CLS 0.45 on a first visit).
+  useLayoutEffect(() => {
     const el = stageRef.current
     if (!el) return
     const measure = () => {
@@ -316,7 +318,7 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
             </>
           )}
           <div className="bi-hud">
-            {model && (
+            {model && model.counts.total > 0 && (
               <span className="bi-hud__pill">
                 {model.counts.done} / {model.counts.total} layers
               </span>
@@ -453,14 +455,14 @@ function Rulers({ w, h, x0, y0, scale, extent, opacity }: RulersProps) {
       <svg className="bi-ruler bi-ruler--top" width={w} height={RULER}>
         {extent && <rect x={(extent.x - x0) * scale} y={0} width={extent.w * scale} height={RULER} fill={extent.color} opacity={0.28} />}
         <path d={path(xt, true)} />
-        {xt.filter((k) => k.major).map((k) => (
+        {xt.filter((k) => k.major && k.v >= 0).map((k) => (
           <text key={k.v} x={k.pos + 3} y={9}>{k.v}</text>
         ))}
       </svg>
       <svg className="bi-ruler bi-ruler--left" width={RULER} height={h}>
         {extent && <rect x={0} y={(extent.y - y0) * scale} width={RULER} height={extent.h * scale} fill={extent.color} opacity={0.28} />}
         <path d={path(yt, false)} />
-        {yt.filter((k) => k.major).map((k) => (
+        {yt.filter((k) => k.major && k.v >= 0).map((k) => (
           <text key={k.v} x={9} y={k.pos + 3} transform={`rotate(-90 9 ${k.pos + 3})`} textAnchor="end">{k.v}</text>
         ))}
       </svg>

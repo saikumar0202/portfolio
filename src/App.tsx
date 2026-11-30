@@ -13,6 +13,7 @@ import { Contact, SiteFooter } from './components/Contact'
 import { JarvisPage } from './components/JarvisPage'
 import { prefersReducedMotion, shouldAutoPlay } from './intro/shouldPlay'
 import { IntroBoundary } from './intro/IntroBoundary'
+import { IntroTop } from './intro/IntroHeader'
 
 const BuildIntro = lazy(() => import('./intro/BuildIntro'))
 
@@ -81,13 +82,12 @@ function PortfolioPage() {
   )
 }
 
-/** First-frame stand-in while the intro chunk loads: backdrop + the same Skip button. */
+/** First-frame stand-in while the intro chunk loads: backdrop + the intro's own top bar
+ *  (who this is, what is playing, Résumé and Skip) in the same place. */
 function IntroShell({ onSkip }: { onSkip: () => void }) {
   return (
-    <div className="bi-shell">
-      <button type="button" className="bi-skip" onClick={onSkip} autoFocus>
-        Skip intro <span aria-hidden="true">→</span>
-      </button>
+    <div className="bi-shell" role="dialog" aria-modal="true" aria-label="Intro: watch AI agents build this page">
+      <IntroTop onSkip={onSkip} autoFocus />
     </div>
   )
 }
