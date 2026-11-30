@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Construction, timeline, type Glyph, type Model } from './layers'
 import { previewCss } from './previewCss'
 import { ease, glideEase, lerp, type ReplayState, type Width } from './replay'
-import type { Agent, Chapter, Target } from './types'
+import type { Agent, Chapter, Run, Target } from './types'
 
 type Props = {
   chapter: Chapter
+  run: Run
   state: ReplayState
   agents: Map<string, Agent>
   /** The visitor's layout width (document.documentElement.clientWidth). */
@@ -22,7 +24,7 @@ const GLIDE_PX_PER_MS = 0.6
 const GLIDE_MIN = 380
 const GLIDE_MAX = 1000
 
-export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady }: Props) {
+export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onReady }: Props) {
   const stageRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [doc, setDoc] = useState<Document | null>(null)
@@ -30,6 +32,8 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
   const [stage, setStage] = useState<Box>({ x: 0, y: 0, w: 480, h: 300 })
   const [vh, setVh] = useState(() => window.innerHeight)
   const applied = useRef<Record<string, string>>({})
+  const tl = useMemo(() => timeline(chapter, run), [chapter, run])
+  const construction = useMemo(() => (doc ? new Construction(doc) : null), [doc])
   const readyRef = useRef(onReady)
   useEffect(() => {
     readyRef.current = onReady
@@ -93,6 +97,8 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
 
   const resolve = (w: Width) => (w === 'device' ? deviceWidth : w)
   const width = Math.round(lerp(resolve(state.viewport.from), resolve(state.viewport.to), state.viewport.p))
+  // Layers are measured (and cached) at the width the preview is laid out at right now.
+  const model: Model | null = construction && doc ? construction.frame(chapter, tl, state, doc.documentElement.clientWidth) : null
 
   // Push replay state into the preview document (only what changed).
   useLayoutEffect(() => {
@@ -106,10 +112,13 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
       else root.setAttribute(name, value)
     }
     for (const s of chapter.sections) {
-      const st = state.sections[s.key]
-      set(`data-b-${s.key}`, st ? st.state : 'done')
-      root.style.setProperty(`--tp-${s.key}`, `${Math.round((st?.progress ?? 1) * 100)}%`)
+      const st = state.sections[s.key]?.state ?? 'done'
+      set(`data-b-${s.key}`, st === 'wire' ? 'empty' : st)
+      // All sections start unstyled; the style agent's sweep removes these top-down.
+      set(`data-uf-${s.key}`, !model || model.unstyled.fonts.has(s.key) ? '' : null)
+      set(`data-uc-${s.key}`, !model || model.unstyled.colors.has(s.key) ? '' : null)
     }
+    construction?.apply(model?.reveal ?? new Map())
     set('data-b-fonts', state.fonts ? '' : null)
     set('data-b-colors', state.colors ? '' : null)
     const css = state.flaws.map((f) => f.css).join('\n')
@@ -151,12 +160,14 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
     return null
   }
 
+  // While the rulers show, the page sits just inside them (they fade out before the handoff).
+  const inset = RULER * (model ? model.rulers : 1)
   const camFor = (c: ReplayState['camera']['to']) => {
-    const fit = Math.min(win.w / width, 1)
+    const fit = Math.min((win.w - inset) / width, 1)
     // 'page' zooms out to show more of the page, but never below half of fit-width.
-    const s = c?.zoom === 'page' ? Math.max(fit * 0.5, Math.min(fit, win.h / docH)) : fit
+    const s = c?.zoom === 'page' ? Math.max(fit * 0.5, Math.min(fit, (win.h - inset) / docH)) : fit
     const b = c ? box(c.sel) : null
-    const maxY = Math.max(0, docH * s - win.h)
+    const maxY = Math.max(0, docH * s - (win.h - inset))
     const y = b ? Math.min(maxY, Math.max(0, b.y * s - win.h * 0.12)) : 0
     return { s, y }
   }
@@ -164,15 +175,23 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
   const b = camFor(state.camera.to)
   const scale = lerp(a.s, b.s, state.camera.p)
   const camY = lerp(a.y, b.y, state.camera.p)
-  const offX = (win.w - width * scale) / 2
+  const offX = inset + (win.w - inset - width * scale) / 2
 
-  const toWin = (x: number, y: number) => ({ x: offX + x * scale, y: y * scale - camY })
+  const toWin = (x: number, y: number) => ({ x: offX + x * scale, y: y * scale - camY + inset })
   const point = (t: Target) => {
     const bx = box(t.sel)
     if (!bx) return null
     return toWin(bx.x + bx.w * (t.x ?? 0.5), bx.y + bx.h * (t.y ?? 0.5))
   }
   const onScreen = (p: { x: number; y: number }) => p.x > -10 && p.y > -10 && p.x < win.w + 10 && p.y < win.h + 10
+  const rectWin = (r: Box) => {
+    const p = toWin(r.x, r.y)
+    return { left: p.x, top: p.y, width: r.w * scale, height: r.h * scale }
+  }
+  const visibleRect = (r: { left: number; top: number; width: number; height: number }) =>
+    r.left < win.w && r.top < win.h && r.left + r.width > 0 && r.top + r.height > 0
+  const colorOf = (id: string) => agents.get(id)?.color ?? '#94a3b8'
+  const cursorAgents = [...new Set([...state.cursors.map((c) => c.agent), ...(model ? model.cursors.keys() : [])])]
 
   return (
     <>
@@ -182,12 +201,79 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
         aria-hidden="true"
         style={{ left: win.x, top: win.y, width: win.w, height: win.h, borderRadius: lerp(14, 0, h) }}
       >
-        <div className="bi-frame" style={{ width, height: docH, transform: `translate(${offX}px, ${-camY}px) scale(${scale})` }}>
+        <div className="bi-frame" style={{ width, height: docH, transform: `translate(${offX}px, ${inset - camY}px) scale(${scale})` }}>
           <iframe ref={frameRef} src={PREVIEW_URL} title="Preview of this page being built" tabIndex={-1} width={width} height={docH} />
         </div>
 
         <div className="bi-overlay-ui" style={{ opacity: 1 - Math.min(1, handoff * 3) }}>
-          <div className="bi-vp-label">{width}px</div>
+          {model && (
+            <>
+              {model.chips.map((c) => {
+                const p = toWin(c.at.x, c.at.y)
+                return onScreen(p) ? (
+                  <span key={c.key} className="bi-secchip" style={{ left: p.x, top: p.y }}>
+                    {c.label}
+                  </span>
+                ) : null
+              })}
+              {model.flashes.map((f, i) => {
+                const r = rectWin(f.rect)
+                return visibleRect(r) ? <div key={`f${i}`} className="bi-flash" style={{ ...r, opacity: f.o, ['--c' as string]: colorOf(f.agent) }} /> : null
+              })}
+              {model.texts.map((tx, i) => {
+                const r = rectWin(tx.rect)
+                const c = tx.caret && toWin(tx.caret.x, tx.caret.y)
+                return (
+                  <div key={`t${i}`} style={{ opacity: tx.o, ['--c' as string]: colorOf(tx.agent) }}>
+                    <div className="bi-textbox" style={r} />
+                    {c && tx.caret && <div className="bi-caret" style={{ left: c.x, top: c.y, height: tx.caret.h * scale }} />}
+                  </div>
+                )
+              })}
+              {model.guides.map((g, i) => {
+                const p = toWin(g.x, g.y)
+                return (
+                  <div key={`g${i}`} style={{ opacity: g.o }}>
+                    <div className="bi-guide bi-guide--v" style={{ left: p.x }} />
+                    <div className="bi-guide bi-guide--h" style={{ top: p.y }} />
+                  </div>
+                )
+              })}
+              {model.draws.map((d, i) => {
+                const r = rectWin(d.rect)
+                return (
+                  <div key={`d${i}`} className={`bi-draw ${d.drawing ? 'is-drawing' : ''}`} style={{ ...r, opacity: d.o, ['--c' as string]: colorOf(d.agent) }}>
+                    <i className="bi-handle" style={{ left: 0, top: 0 }} />
+                    <i className="bi-handle" style={{ left: '100%', top: 0 }} />
+                    <i className="bi-handle" style={{ left: 0, top: '100%' }} />
+                    <i className="bi-handle" style={{ left: '100%', top: '100%' }} />
+                    <span className="bi-dim">
+                      {Math.round(d.rect.w)} × {Math.round(d.rect.h)}
+                    </span>
+                  </div>
+                )
+              })}
+              {model.rulers > 0 && (
+                <Rulers
+                  w={win.w}
+                  h={win.h}
+                  x0={-offX / scale}
+                  y0={(camY - inset) / scale}
+                  scale={scale}
+                  extent={model.extent ? { ...model.extent.rect, color: colorOf(model.extent.agent) } : null}
+                  opacity={model.rulers}
+                />
+              )}
+            </>
+          )}
+          <div className="bi-hud">
+            {model && (
+              <span className="bi-hud__pill">
+                {model.counts.done} / {model.counts.total} layers
+              </span>
+            )}
+            <span className="bi-hud__pill">{width}px</span>
+          </div>
 
           {doc &&
             state.selections.map((sel, i) => {
@@ -236,25 +322,42 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
             })}
 
           {doc &&
-            state.cursors.map((c) => {
-              const ag = agents.get(c.agent)
-              const to = point(c.to)
-              if (!ag || !to) return null
-              const from = c.from ? point(c.from) ?? to : to
-              // Steady speed: glide time follows distance, capped so glides never overlap.
-              const dist = Math.hypot(to.x - from.x, to.y - from.y)
-              const dur = Math.min(GLIDE_MAX, Math.max(GLIDE_MIN, dist / GLIDE_PX_PER_MS))
-              const p = glideEase(Math.min(1, c.since / dur))
-              const x = lerp(from.x, to.x, p)
-              const y = lerp(from.y, to.y, p)
+            cursorAgents.map((id) => {
+              const ag = agents.get(id)
+              const c = state.cursors.find((x) => x.agent === id)
+              const ov = model?.cursors.get(id)
+              if (!ag) return null
+              let x: number
+              let y: number
+              let glyph: Glyph = 'arrow'
+              let active: boolean
+              let typing = false
+              if (ov?.mode === 'plan') {
+                ;({ x, y } = toWin(ov.pos.x, ov.pos.y))
+                glyph = ov.glyph
+                active = ov.active
+              } else {
+                if (!c) return null
+                const to = point(c.to)
+                if (!to) return null
+                const from = ov?.mode === 'from' ? toWin(ov.from.x, ov.from.y) : c.from ? point(c.from) ?? to : to
+                // Steady speed: glide time follows distance, capped so glides never overlap.
+                const dist = Math.hypot(to.x - from.x, to.y - from.y)
+                const dur = Math.min(GLIDE_MAX, Math.max(GLIDE_MIN, dist / GLIDE_PX_PER_MS))
+                const p = glideEase(Math.min(1, c.since / dur))
+                x = lerp(from.x, to.x, p)
+                y = lerp(from.y, to.y, p)
+                active = c.active
+                typing = c.act === 'type' && c.active && p >= 1
+              }
               const visible = onScreen({ x, y })
               return (
                 <div
-                  key={c.agent}
-                  className={`bi-cursor ${c.active ? 'is-active' : 'is-idle'} ${visible ? '' : 'is-off'} ${c.act === 'type' && c.active && p >= 1 ? 'is-typing' : ''}`}
+                  key={id}
+                  className={`bi-cursor is-${glyph} ${active ? 'is-active' : 'is-idle'} ${visible ? '' : 'is-off'} ${typing ? 'is-typing' : ''}`}
                   style={{ transform: `translate(${x}px, ${y}px)`, ['--c' as string]: ag.color }}
                 >
-                  <svg width="16" height="18" viewBox="0 0 16 18"><path d="M1 1l13 7.2-5.9 1.4L5.4 16z" fill="var(--c)" stroke="#0b0d12" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+                  <CursorGlyph glyph={glyph} />
                   <span className="bi-cursor__label">{ag.name}</span>
                 </div>
               )
@@ -267,3 +370,76 @@ export function Preview({ chapter, state, agents, deviceWidth, handoff, onReady 
 
 const clampX = (x: number, w: number) => Math.min(w - 14, Math.max(14, x))
 const clampY = (y: number, h: number) => Math.min(h - 20, Math.max(14, y))
+
+function CursorGlyph({ glyph }: { glyph: Glyph }) {
+  if (glyph === 'cross')
+    return (
+      <svg className="bi-cursor__glyph" width="18" height="18" viewBox="0 0 18 18">
+        <path d="M9 1v16M1 9h16" stroke="#0b0d12" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M9 1v16M1 9h16" stroke="var(--c)" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    )
+  if (glyph === 'ibeam')
+    return (
+      <svg className="bi-cursor__glyph" width="10" height="20" viewBox="0 0 10 20">
+        <path d="M2 1.5h6M5 1.5v17M2 18.5h6" stroke="#0b0d12" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M2 1.5h6M5 1.5v17M2 18.5h6" stroke="var(--c)" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    )
+  return (
+    <svg className="bi-cursor__glyph" width="16" height="18" viewBox="0 0 16 18">
+      <path d="M1 1l13 7.2-5.9 1.4L5.4 16z" fill="var(--c)" stroke="#0b0d12" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+const RULER = 18
+const STEPS = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000]
+
+type RulersProps = {
+  w: number
+  h: number
+  /** Page coords at the window's left / top edge. */
+  x0: number
+  y0: number
+  scale: number
+  extent: (Box & { color: string }) | null
+  opacity: number
+}
+
+/** Figma-like rulers in page px, following the camera. */
+function Rulers({ w, h, x0, y0, scale, extent, opacity }: RulersProps) {
+  const step = STEPS.find((s) => s * scale >= 64) ?? 5000
+  const minor = step / (step % 5 === 0 ? 5 : 2)
+  const ticks = (from: number, len: number) => {
+    const out: { pos: number; v: number; major: boolean }[] = []
+    const to = from + len / scale
+    for (let v = Math.ceil(from / minor) * minor; v <= to; v += minor) {
+      out.push({ pos: (v - from) * scale, v: Math.round(v), major: Math.round(v) % step === 0 })
+    }
+    return out
+  }
+  const xt = ticks(x0, w)
+  const yt = ticks(y0, h)
+  const path = (list: typeof xt, horiz: boolean) =>
+    list.map((k) => (horiz ? `M${k.pos.toFixed(1)} ${k.major ? 0 : RULER - 5}V${RULER}` : `M${k.major ? 0 : RULER - 5} ${k.pos.toFixed(1)}H${RULER}`)).join('')
+  return (
+    <div className="bi-rulers" style={{ opacity }}>
+      <svg className="bi-ruler bi-ruler--top" width={w} height={RULER}>
+        {extent && <rect x={(extent.x - x0) * scale} y={0} width={extent.w * scale} height={RULER} fill={extent.color} opacity={0.28} />}
+        <path d={path(xt, true)} />
+        {xt.filter((k) => k.major).map((k) => (
+          <text key={k.v} x={k.pos + 3} y={9}>{k.v}</text>
+        ))}
+      </svg>
+      <svg className="bi-ruler bi-ruler--left" width={RULER} height={h}>
+        {extent && <rect x={0} y={(extent.y - y0) * scale} width={RULER} height={extent.h * scale} fill={extent.color} opacity={0.28} />}
+        <path d={path(yt, false)} />
+        {yt.filter((k) => k.major).map((k) => (
+          <text key={k.v} x={9} y={k.pos + 3} transform={`rotate(-90 9 ${k.pos + 3})`} textAnchor="end">{k.v}</text>
+        ))}
+      </svg>
+      <div className="bi-ruler-corner" />
+    </div>
+  )
+}

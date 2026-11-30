@@ -191,7 +191,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
         </button>
       </header>
 
-      <Preview chapter={chapter} state={state} agents={agents} deviceWidth={deviceWidth} handoff={handoff} onReady={onReady} />
+      <Preview chapter={chapter} run={run} state={state} agents={agents} deviceWidth={deviceWidth} handoff={handoff} onReady={onReady} />
 
       <footer className="bi-strip">
         <ul className="bi-chips" aria-label="Tasks">

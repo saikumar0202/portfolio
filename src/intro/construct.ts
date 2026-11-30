@@ -166,6 +166,28 @@ export function plan(layers: Layer[], t0: number, ms: number, from: Pt, rectOf: 
       p.dur = p.kind === 'text' ? Math.min(420, Math.max(220, p.chars * 4)) : 280
     })
   })
+  // Containers before contents: a box that holds a major is in place before the
+  // major is worked on, and nothing appears before the box it sits in.
+  const byEl = new Map(planned.map((p) => [p.el, p]))
+  const parentLayer = (p: Planned) => {
+    for (let el = p.el.parentElement; el; el = el.parentElement) {
+      const hit = byEl.get(el)
+      if (hit) return hit
+    }
+    return null
+  }
+  for (const p of planned) {
+    if (!p.major) continue
+    for (let a = parentLayer(p); a; a = parentLayer(a)) {
+      if (!a.major && a.start + a.dur > p.start) a.start = Math.max(t0, p.start - a.dur)
+    }
+  }
+  for (const p of planned) {
+    if (p.major) continue
+    const a = parentLayer(p)
+    if (a && p.start < a.start + a.dur) p.start = Math.max(p.start, Math.min(a.start + a.dur, end - p.dur - 40))
+  }
+
   // Rewrap: re-point the segments at the planned (timed) layer objects.
   const byIdx = new Map(planned.map((p) => [p.idx, p]))
   segs = segs.map((s) => (s.kind === 'action' ? { ...s, layer: byIdx.get(s.layer.idx)! } : { ...s, to: byIdx.get(s.to.idx)! }))

@@ -43,17 +43,56 @@
 .bi-frame { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: var(--bg); }
 .bi-frame iframe { display: block; border: 0; width: 100%; height: 100%; }
 .bi-overlay-ui { position: absolute; inset: 0; }
-.bi-vp-label {
-  position: absolute; right: 10px; bottom: 10px; font-family: var(--font-mono); font-size: 11px;
+/* HUD: layer counter + width label, bottom-right of the window. */
+.bi-hud { position: absolute; right: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; }
+.bi-hud__pill {
+  font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap;
   color: var(--text-2); background: rgba(11, 13, 18, 0.85); border: 1px solid var(--border-strong); border-radius: 6px; padding: 1px 7px;
 }
 
+/* ---------- Design-tool overlay (positions in window px, set inline) ---------- */
+.bi-secchip {
+  position: absolute; font-family: var(--font-mono); font-size: 11px; white-space: nowrap;
+  color: #cbd5e1; background: rgba(30, 36, 48, 0.9); border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 6px; padding: 2px 7px;
+}
+.bi-flash { position: absolute; border: 1px solid var(--c); border-radius: 2px; }
+.bi-textbox { position: absolute; border: 1px solid var(--c); }
+.bi-caret { position: absolute; width: 2px; margin-left: -1px; background: var(--c); animation: bi-blink 0.9s steps(1) infinite; }
+.bi-guide { position: absolute; background: #f43f5e; }
+.bi-guide--v { top: 0; bottom: 0; width: 1px; }
+.bi-guide--h { left: 0; right: 0; height: 1px; }
+.bi-draw {
+  position: absolute; border: 1.5px solid var(--c);
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+}
+.bi-draw:not(.is-drawing) { background: none; }
+.bi-handle {
+  position: absolute; width: 7px; height: 7px; margin: -4px 0 0 -4px;
+  background: #fff; border: 1.5px solid var(--c); border-radius: 1px;
+}
+.bi-dim {
+  position: absolute; left: 50%; top: calc(100% + 7px); transform: translateX(-50%);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; white-space: nowrap; line-height: 1;
+  color: #0b0d12; background: var(--c); border-radius: 4px; padding: 3px 5px;
+}
+.bi-rulers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.bi-ruler { position: absolute; left: 0; top: 0; background: rgba(14, 17, 23, 0.94); overflow: hidden; }
+.bi-ruler--top { border-bottom: 1px solid #2a303c; }
+.bi-ruler--left { border-right: 1px solid #2a303c; }
+.bi-ruler path { stroke: #5b6475; stroke-width: 1; fill: none; }
+.bi-ruler text { font-family: var(--font-mono); font-size: 9px; fill: #8b93a3; }
+.bi-ruler-corner { position: absolute; left: 0; top: 0; width: 18px; height: 18px; background: #0e1117; border: solid #2a303c; border-width: 0 1px 1px 0; }
+
 .bi-cursor {
-  position: absolute; left: 0; top: 0; display: flex; align-items: flex-start; gap: 2px;
+  position: absolute; left: 0; top: 0; z-index: 4; display: flex; align-items: flex-start; gap: 2px;
   transition: opacity 0.5s ease; will-change: transform; animation: bi-fade 0.5s ease both;
 }
 @keyframes bi-fade { from { opacity: 0; } }
 .bi-cursor svg { flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+/* Crosshair and I-beam are centred on the point; the arrow's tip is at it. */
+.bi-cursor.is-cross .bi-cursor__glyph { margin: -9px -4px 0 -9px; }
+.bi-cursor.is-ibeam .bi-cursor__glyph { margin: -10px 2px 0 -5px; }
 .bi-cursor__label {
   margin-top: 12px; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap;
   color: #0b0d12; background: var(--c); border-radius: 6px; padding: 3px 6px;
@@ -173,6 +212,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bi-cursor, .bi-pin, .bi-msg, .bi-scores { animation: none; }
+  .bi-cursor, .bi-pin, .bi-msg, .bi-scores, .bi-caret { animation: none; }
   .bi-chip, .bi-cursor, .bi-cursor__label { transition: none; }
 }
