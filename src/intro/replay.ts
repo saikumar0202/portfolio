@@ -1,0 +1,195 @@
+// Pure replay engine: everything on screen at time `t` is derived from the
+// run's event list. No hidden state, so the scrubber can jump anywhere.
+
+import type { BuildEvent, Run, SectionState, Target, TaskStatus } from './types'
+
+export const MOVE_MS = 450
+export const VIEWPORT_MS = 650
+export const CAMERA_MS = 750
+const SELECT_MS = 1300
+const ACTIVE_MS = 1600
+
+type Ev<T extends BuildEvent['type']> = Extract<BuildEvent, { type: T }>
+
+export type CursorState = {
+  agent: string
+  from: Target | null
+  to: Target
+  p: number
+  act: Ev<'cursor'>['act']
+  active: boolean
+}
+
+export type ReplayState = {
+  t: number
+  phase: string
+  sections: Record<string, { state: SectionState; progress: number }>
+  fonts: boolean
+  colors: boolean
+  viewport: { from: number; to: number; p: number }
+  camera: { from: Ev<'camera'> | null; to: Ev<'camera'> | null; p: number }
+  cursors: CursorState[]
+  selections: { agent: string; sel: string; p: number }[]
+  messages: Ev<'say'>[]
+  tasks: Record<string, TaskStatus>
+  comments: (Ev<'comment'> & { resolved: Ev<'resolve'> | null })[]
+  flaws: Ev<'flaw'>[]
+  commits: Ev<'commit'>[]
+  meter: { tokensIn: number; tokensOut: number; costUsd: number; realMs: number }
+  showScores: boolean
+  done: boolean
+}
+
+export const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2)
+const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
+
+export function stateAt(run: Run, t: number): ReplayState {
+  const sections: ReplayState['sections'] = {}
+  const tasks: ReplayState['tasks'] = {}
+  const flawMap = new Map<string, Ev<'flaw'>>()
+  const comments = new Map<string, Ev<'comment'> & { resolved: Ev<'resolve'> | null }>()
+  const cursorTrail = new Map<string, Ev<'cursor'>[]>()
+  const messages: Ev<'say'>[] = []
+  const commits: Ev<'commit'>[] = []
+  const selections: ReplayState['selections'] = []
+  let fonts = false
+  let colors = false
+  let vpPrev = 0
+  let vpCur: Ev<'viewport'> | null = null
+  let camPrev: Ev<'camera'> | null = null
+  let camCur: Ev<'camera'> | null = null
+  let meterPrev: Ev<'meter'> | null = null
+  let meterNext: Ev<'meter'> | null = null
+  let showScores = false
+
+  for (const e of run.events) {
+    if (e.t > t) {
+      if (e.type === 'meter' && !meterNext) meterNext = e
+      continue
+    }
+    switch (e.type) {
+      case 'section': {
+        const progress = e.state === 'type' ? clamp01((t - e.t) / (e.ms ?? 1500)) : e.state === 'done' ? 1 : 0
+        sections[e.section] = { state: e.state, progress }
+        break
+      }
+      case 'task':
+        tasks[e.task] = e.status
+        break
+      case 'style':
+        if (e.layer === 'fonts') fonts = true
+        else colors = true
+        break
+      case 'viewport':
+        vpPrev = vpCur ? vpCur.width : e.width
+        vpCur = e
+        break
+      case 'camera':
+        camPrev = camCur
+        camCur = e
+        break
+      case 'cursor': {
+        const list = cursorTrail.get(e.agent) ?? []
+        list.push(e)
+        cursorTrail.set(e.agent, list)
+        if (e.act === 'select' && t - e.t < SELECT_MS) {
+          selections.push({ agent: e.agent, sel: e.to.sel, p: (t - e.t) / SELECT_MS })
+        }
+        break
+      }
+      case 'say':
+        messages.push(e)
+        break
+      case 'comment':
+        comments.set(e.id, { ...e, resolved: null })
+        break
+      case 'resolve': {
+        const c = comments.get(e.id)
+        if (c) c.resolved = e
+        break
+      }
+      case 'flaw':
+        if (e.on) flawMap.set(e.id, e)
+        else flawMap.delete(e.id)
+        break
+      case 'commit':
+        commits.push(e)
+        break
+      case 'meter':
+        meterPrev = e
+        break
+      case 'scores':
+        showScores = true
+        break
+    }
+  }
+
+  const cursors: CursorState[] = []
+  for (const [agent, list] of cursorTrail) {
+    const cur = list[list.length - 1]
+    const prev = list.length > 1 ? list[list.length - 2] : null
+    cursors.push({
+      agent,
+      from: prev ? prev.to : null,
+      to: cur.to,
+      p: ease(clamp01((t - cur.t) / MOVE_MS)),
+      act: cur.act,
+      active: t - cur.t < ACTIVE_MS,
+    })
+  }
+
+  let meter = { tokensIn: 0, tokensOut: 0, costUsd: 0, realMs: 0 }
+  if (meterPrev) {
+    meter = { tokensIn: meterPrev.tokensIn, tokensOut: meterPrev.tokensOut, costUsd: meterPrev.costUsd, realMs: meterPrev.realMs }
+    if (meterNext) {
+      const k = clamp01((t - meterPrev.t) / (meterNext.t - meterPrev.t || 1))
+      meter = {
+        tokensIn: meterPrev.tokensIn + (meterNext.tokensIn - meterPrev.tokensIn) * k,
+        tokensOut: meterPrev.tokensOut + (meterNext.tokensOut - meterPrev.tokensOut) * k,
+        costUsd: meterPrev.costUsd + (meterNext.costUsd - meterPrev.costUsd) * k,
+        realMs: meterPrev.realMs + (meterNext.realMs - meterPrev.realMs) * k,
+      }
+    }
+  }
+
+  let phase = run.phases[0]?.label ?? ''
+  for (const ph of run.phases) if (ph.t <= t) phase = ph.label
+
+  return {
+    t,
+    phase,
+    sections,
+    fonts,
+    colors,
+    viewport: {
+      from: vpPrev || vpCur?.width || 1280,
+      to: vpCur?.width ?? 1280,
+      p: vpCur ? ease(clamp01((t - vpCur.t) / VIEWPORT_MS)) : 1,
+    },
+    camera: { from: camPrev, to: camCur, p: camCur ? ease(clamp01((t - camCur.t) / CAMERA_MS)) : 1 },
+    cursors,
+    selections,
+    messages,
+    tasks,
+    comments: [...comments.values()],
+    flaws: [...flawMap.values()],
+    commits,
+    meter,
+    showScores,
+    done: t >= run.durationMs,
+  }
+}
+
+export const lerp = (a: number, b: number, p: number) => a + (b - a) * p
+
+export function formatTokens(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+  return String(Math.round(n))
+}
+
+export function formatDuration(ms: number) {
+  const s = Math.round(ms / 1000)
+  const m = Math.floor(s / 60)
+  return m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`
+}
