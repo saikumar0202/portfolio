@@ -26,9 +26,13 @@ export type Width = number | 'device'
 export type ReplayState = {
   t: number
   phase: string
-  sections: Record<string, { state: SectionState; progress: number }>
+  /** t0/ms: the build window of a section under construction ('type'). */
+  sections: Record<string, { state: SectionState; progress: number; t0: number; ms: number }>
   fonts: boolean
   colors: boolean
+  /** When the style agent applied fonts / colours (the renderer sweeps them down the page). */
+  fontsT: number | null
+  colorsT: number | null
   viewport: { from: Width; to: Width; p: number }
   camera: { from: Ev<'camera'> | null; to: Ev<'camera'> | null; p: number }
   cursors: CursorState[]
@@ -60,6 +64,8 @@ export function stateAt(run: Run, t: number): ReplayState {
   const selections: ReplayState['selections'] = []
   let fonts = false
   let colors = false
+  let fontsT: number | null = null
+  let colorsT: number | null = null
   let vpPrev: Width = 'device'
   let vpCur: Ev<'viewport'> | null = null
   let camPrev: Ev<'camera'> | null = null
@@ -76,15 +82,20 @@ export function stateAt(run: Run, t: number): ReplayState {
     switch (e.type) {
       case 'section': {
         const progress = e.state === 'type' ? clamp01((t - e.t) / (e.ms ?? 1500)) : e.state === 'done' ? 1 : 0
-        sections[e.section] = { state: e.state, progress }
+        sections[e.section] = { state: e.state, progress, t0: e.t, ms: e.ms ?? 1500 }
         break
       }
       case 'task':
         tasks[e.task] = e.status
         break
       case 'style':
-        if (e.layer === 'fonts') fonts = true
-        else colors = true
+        if (e.layer === 'fonts') {
+          fonts = true
+          fontsT = e.t
+        } else {
+          colors = true
+          colorsT = e.t
+        }
         break
       case 'viewport':
         vpPrev = vpCur ? vpCur.width : e.width
@@ -167,6 +178,8 @@ export function stateAt(run: Run, t: number): ReplayState {
     sections,
     fonts,
     colors,
+    fontsT,
+    colorsT,
     viewport: {
       from: vpPrev,
       to: vpCur?.width ?? 'device',

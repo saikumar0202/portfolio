@@ -45,6 +45,8 @@ export type SectionDef = {
   label: string
   /** CSS selector list inside the preview page that this section owns. */
   sel: string
+  /** The builder agent that constructs it (defaults to the section key). */
+  agent?: string
 }
 
 export type BriefDef = { id: string; label: string; summary: string }
