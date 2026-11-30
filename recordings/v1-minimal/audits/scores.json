@@ -1,22 +1,24 @@
 {
-  "measuredAt": "2026-11-30T20:07:00.436Z",
-  "target": "http://localhost:4173/?intro=off — production build of this branch (npm run build + vite preview), Sai's real page",
+  "commit": "9457be0664b63c2ba7d47a13b2e492fc0eb4f070",
+  "siteHash": "a7a64e62fe74d7871c8d791038e540d54dce2b4a84b95046c988272948e08bd9",
+  "measuredAt": "2026-11-30T21:29:59.743Z",
+  "target": "The real site at commit 9457be0 (npm run build, served with the vercel.json headers and compression): /?intro=off — not the agents' sandbox copy",
   "lighthouse": {
     "mobile": {
-      "url": "http://localhost:4173/?intro=off",
+      "url": "/?intro=off",
       "preset": "mobile (default)",
       "lighthouseVersion": "12.8.2",
-      "performance": 96,
+      "performance": 99,
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "fcp": "1.7 s",
-      "lcp": "2.7 s",
+      "fcp": "1.4 s",
+      "lcp": "1.9 s",
       "tbt": "10 ms",
       "cls": "0"
     },
     "desktop": {
-      "url": "http://localhost:4173/?intro=off",
+      "url": "/?intro=off",
       "preset": "desktop",
       "lighthouseVersion": "12.8.2",
       "performance": 100,
@@ -24,22 +26,35 @@
       "bestPractices": 100,
       "seo": 100,
       "fcp": "0.4 s",
-      "lcp": "0.8 s",
+      "lcp": "0.5 s",
       "tbt": "0 ms",
       "cls": "0"
     },
     "mobileWithIntro": {
-      "url": "http://localhost:4173/",
+      "url": "/?intro=on",
       "preset": "mobile (default)",
       "lighthouseVersion": "12.8.2",
-      "performance": 76,
+      "performance": 98,
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "fcp": "1.7 s",
-      "lcp": "2.5 s",
+      "fcp": "1.5 s",
+      "lcp": "2.2 s",
+      "tbt": "30 ms",
+      "cls": "0.006"
+    },
+    "desktopWithIntro": {
+      "url": "/",
+      "preset": "desktop",
+      "lighthouseVersion": "12.8.2",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "fcp": "0.4 s",
+      "lcp": "0.5 s",
       "tbt": "0 ms",
-      "cls": "0.455"
+      "cls": "0.002"
     }
   },
   "axe": {
@@ -63,48 +78,56 @@
     }
   },
   "headers": {
-    "source": "vercel.json headers for /(.*)",
+    "source": "vercel.json headers for /(.*), and the headers actually served for the page by scripts/qa/serve-vercel.cjs",
     "checks": [
       {
         "name": "X-Content-Type-Options: nosniff",
-        "ok": true
+        "ok": true,
+        "served": true
       },
       {
         "name": "Clickjacking: X-Frame-Options SAMEORIGIN/DENY",
-        "ok": true
+        "ok": true,
+        "served": true
       },
       {
         "name": "CSP frame-ancestors set",
-        "ok": true
+        "ok": true,
+        "served": true
       },
       {
         "name": "CSP restricts scripts (script-src / default-src)",
-        "ok": false
+        "ok": true,
+        "served": true
       },
       {
         "name": "Referrer-Policy set",
-        "ok": true
+        "ok": true,
+        "served": true
       },
       {
         "name": "Permissions-Policy set",
-        "ok": true
+        "ok": true,
+        "served": true
       },
       {
-        "name": "Strict-Transport-Security in vercel.json",
-        "ok": false
+        "name": "Strict-Transport-Security set",
+        "ok": true,
+        "served": true
       }
     ],
-    "passed": 5,
+    "passed": 7,
+    "servedPassed": 7,
     "total": 7,
-    "note": "Config check only: Vercel adds HSTS on its own domains, but it is not set in vercel.json, so it is counted as missing."
+    "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
   },
   "scores": [
     {
       "id": "perf",
       "label": "Performance",
-      "value": 96,
+      "value": 99,
       "max": 100,
-      "detail": "Lighthouse 12.8.2 performance on the real page, mobile 96 (FCP 1.7 s, LCP 2.7 s, CLS 0) / desktop 100; first visit with the intro: mobile 76"
+      "detail": "Lighthouse 12.8.2 performance on the real page: mobile 99 (FCP 1.4 s, LCP 1.9 s, CLS 0) / desktop 100; with the intro playing: mobile 98 (CLS 0.006) / desktop 100"
     },
     {
       "id": "a11y",
@@ -116,9 +139,9 @@
     {
       "id": "sec",
       "label": "Security headers",
-      "value": 5,
+      "value": 7,
       "max": 7,
-      "detail": "5 of 7 header checks pass in vercel.json (missing: CSP restricts scripts (script-src / default-src); Strict-Transport-Security in vercel.json); Lighthouse best practices 100"
+      "detail": "7 of 7 header checks pass in vercel.json and 7 of 7 in the served response (missing: none); Lighthouse best practices 100"
     }
   ]
 }
