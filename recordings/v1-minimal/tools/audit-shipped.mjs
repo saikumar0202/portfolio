@@ -78,7 +78,8 @@ try {
   const browser = await chromium.launch()
   const axe = {}
   for (const [w, h] of [[1280, 900], [768, 1024], [375, 812]]) {
-    const p = await browser.newPage({ viewport: { width: w, height: h } })
+    // bypassCSP: the page's own CSP (script-src 'self') would block injecting axe-core.
+    const p = await browser.newPage({ viewport: { width: w, height: h }, bypassCSP: true })
     await p.goto(PAGE, { waitUntil: 'networkidle' })
     await p.evaluate(async () => {
       // reveal-on-scroll content: scroll through so everything is rendered before scanning
