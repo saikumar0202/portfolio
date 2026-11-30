@@ -3,11 +3,11 @@
 
 import type { BuildEvent, Run, SectionState, Target, TaskStatus } from './types'
 
-export const MOVE_MS = 450
-export const VIEWPORT_MS = 650
-export const CAMERA_MS = 750
+// Calm motion: camera and viewport changes take 800 ms with ease-in-out.
+export const VIEWPORT_MS = 800
+export const CAMERA_MS = 800
 const SELECT_MS = 1300
-const ACTIVE_MS = 1600
+const ACTIVE_MS = 1800
 
 type Ev<T extends BuildEvent['type']> = Extract<BuildEvent, { type: T }>
 
@@ -15,10 +15,13 @@ export type CursorState = {
   agent: string
   from: Target | null
   to: Target
-  p: number
+  /** ms since this glide started; the view turns it into a steady-speed glide. */
+  since: number
   act: Ev<'cursor'>['act']
   active: boolean
 }
+
+export type Width = number | 'device'
 
 export type ReplayState = {
   t: number
@@ -26,7 +29,7 @@ export type ReplayState = {
   sections: Record<string, { state: SectionState; progress: number }>
   fonts: boolean
   colors: boolean
-  viewport: { from: number; to: number; p: number }
+  viewport: { from: Width; to: Width; p: number }
   camera: { from: Ev<'camera'> | null; to: Ev<'camera'> | null; p: number }
   cursors: CursorState[]
   selections: { agent: string; sel: string; p: number }[]
@@ -40,7 +43,10 @@ export type ReplayState = {
   done: boolean
 }
 
-export const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2)
+/** Cubic ease-in-out. */
+export const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2)
+/** Gentle sine ease for cursor glides: near-constant speed, soft start and stop. */
+export const glideEase = (p: number) => -(Math.cos(Math.PI * p) - 1) / 2
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n)
 
 export function stateAt(run: Run, t: number): ReplayState {
@@ -54,7 +60,7 @@ export function stateAt(run: Run, t: number): ReplayState {
   const selections: ReplayState['selections'] = []
   let fonts = false
   let colors = false
-  let vpPrev = 0
+  let vpPrev: Width = 'device'
   let vpCur: Ev<'viewport'> | null = null
   let camPrev: Ev<'camera'> | null = null
   let camCur: Ev<'camera'> | null = null
@@ -132,7 +138,7 @@ export function stateAt(run: Run, t: number): ReplayState {
       agent,
       from: prev ? prev.to : null,
       to: cur.to,
-      p: ease(clamp01((t - cur.t) / MOVE_MS)),
+      since: t - cur.t,
       act: cur.act,
       active: t - cur.t < ACTIVE_MS,
     })
@@ -162,8 +168,8 @@ export function stateAt(run: Run, t: number): ReplayState {
     fonts,
     colors,
     viewport: {
-      from: vpPrev || vpCur?.width || 1280,
-      to: vpCur?.width ?? 1280,
+      from: vpPrev,
+      to: vpCur?.width ?? 'device',
       p: vpCur ? ease(clamp01((t - vpCur.t) / VIEWPORT_MS)) : 1,
     },
     camera: { from: camPrev, to: camCur, p: camCur ? ease(clamp01((t - camCur.t) / CAMERA_MS)) : 1 },

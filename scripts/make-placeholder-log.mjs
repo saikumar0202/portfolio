@@ -2,13 +2,22 @@
 // Phase 1: writes SIMULATED placeholder data to src/intro/build-log.json so the
 // replay works end to end. Phase 2 replaces it with a converted real run
 // (see scripts/capture-to-build-log.mjs). Run: node scripts/make-placeholder-log.mjs
+//
+// Choreography rules (checked by checkMotion() below before anything is written):
+//  - the camera only moves between phases / section stops, and holds >= 1.5 s after each move
+//  - at most 3 agents glide at the same time
+//  - each agent's glides are >= 1 s apart, so cursors never zigzag or teleport
 
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { formatLog } from './lib/format-log.mjs'
 
 const OUT = fileURLToPath(new URL('../src/intro/build-log.json', import.meta.url))
-const DURATION = 19000
+const DURATION = 19100
+const CAMERA_MS = 800
+const MIN_HOLD = 1400 // the plan overview may hold a touch shorter; section stops hold >= 1500
+const GLIDE_MS = 1000
+const MAX_MOVING = 3
 
 const agents = [
   { id: 'orch', name: 'Orchestrator', role: 'orchestrator', color: '#e879f9' },
@@ -24,6 +33,7 @@ const agents = [
   { id: 'a11y', name: 'A11y reviewer', role: 'reviewer', color: '#f8fafc' },
   { id: 'sec', name: 'Security reviewer', role: 'reviewer', color: '#2dd4bf' },
 ]
+const nameOf = (id) => agents.find((a) => a.id === id).name
 
 const sections = [
   { key: 'nav', label: 'Header & nav', sel: '.header' },
@@ -35,113 +45,105 @@ const sections = [
   { key: 'contact', label: '05 · Contact & footer', sel: '#contact, .footer' },
 ]
 
-// Spots inside each section the builder's cursor visits while it types.
-const spots = {
-  nav: ['.logo', '.nav', '.header .btn'],
-  hero: ['.hero__name', '.hero__intro', '.facts'],
-  about: ['#about .prose p:first-child', '#about .prose p:last-child'],
-  experience: ['.timeline__item:nth-child(1)', '.timeline__item:nth-child(2)', '.timeline__item:nth-child(4)'],
-  projects: ['#projects .feature', '#projects .subhead', '#projects .mini-grid'],
-  skills: ['#skills .skills > div:nth-child(1)', '#skills .skills > div:nth-child(3)'],
-  contact: ['.contact__title', '.contact__actions', '.footer'],
-}
-
-const sectionSel = Object.fromEntries(sections.map((s) => [s.key, s.sel.split(',')[0].trim()]))
-
 const briefs = [
   { id: 'minimal', label: 'Minimal', summary: 'Content first, quiet motion, fastest first paint.' },
   { id: 'bold', label: 'Bold', summary: 'Headline and work up front, accent forward.' },
 ]
 
-// Per-brief plan: build order, review order, and the scripted flaws reviewers catch.
+// Per-brief plan: commands, build order, review order, chatter and the scripted
+// flaws the reviewers catch (one stop per review width).
 const plans = {
   minimal: {
     commands: [
       '/brief minimal — content first, quiet motion, fast first paint',
-      '/split page → 7 sections, 7 builders, run in parallel',
-      '/order hero · about · experience · projects · skills · contact · nav',
-      '/style after build — existing tokens only, no new colours',
+      '/split 7 sections → 7 builders in parallel · order hero, about, experience, projects, skills, contact, nav',
       '/review perf → a11y → security @ 1280 · 768 · 375',
     ],
     order: ['hero', 'about', 'experience', 'projects', 'skills', 'contact', 'nav'],
     reviewers: ['perf', 'a11y', 'sec'],
     chatter: [
-      ['hero', 'orch', 'On it — name, tagline, intro, then the facts card.'],
-      ['about', 'style', 'Two paragraphs, plain prose. Any token for max width?'],
-      ['style', 'about', 'Keep .prose as is, it already caps the measure.'],
-      ['nav', 'orch', 'Nav last per plan. Menu button + aria-expanded wired.'],
-      ['projects', 'experience', 'Sharing the .tags chip with you, don’t restyle it.'],
+      ['hero', 'orch', 'On it: name, tagline, intro, then the facts card.'],
+      ['experience', 'about', 'Sharing the .tags chip with Projects, not restyling it.'],
     ],
-    flaws: [
-      {
-        id: 'f-perf', reviewer: 'perf', builder: 'hero', task: 'build-hero', vp: 1280, sel: '.facts', severity: 'medium',
-        css: '#top .facts{filter:drop-shadow(0 0 42px rgba(245,181,68,.45))}',
-        text: 'Facts card: drop-shadow filter repaints on every scroll (~14 ms paint). Drop the filter.',
-        fix: 'Removed the filter — the card border is enough.', commit: 'perf(hero): drop repainting filter on facts card',
-      },
-      {
-        id: 'f-contrast', reviewer: 'a11y', builder: 'skills', task: 'build-skills', vp: 768, sel: '#skills .skills > div:nth-child(1)', severity: 'high',
-        css: '#skills .skills__items{color:#454b59!important}',
-        text: 'Skills text #454B59 on #0B0D12 is 2.2:1 — contrast too low, needs 4.5:1.',
-        fix: 'Switched to --text-2 (#B4BACA), 10.6:1.', commit: 'a11y(skills): raise item text contrast to --text-2',
-      },
-      {
-        id: 'f-rel', reviewer: 'sec', builder: 'projects', task: 'build-projects', vp: 1280, sel: '#projects .feature:nth-of-type(2) .link-above', severity: 'medium',
-        css: '',
-        text: 'EchoWave “GitHub profile” opens a new tab without rel — add rel="noreferrer".',
-        fix: '+ rel="noreferrer" on every target="_blank" link.', commit: 'sec(projects): add rel=noreferrer to external links',
-      },
-      {
-        id: 'f-mobile', reviewer: 'a11y', builder: 'experience', task: 'build-experience', vp: 375, sel: '.timeline__item:nth-child(1)', severity: 'high',
-        css: '@media (max-width:720px){#experience .timeline__item{grid-template-columns:150px minmax(0,1fr)!important}}',
-        text: '375 px: dates column squeezes the job text into a 150 px strip — fails reflow (WCAG 1.4.10).',
-        fix: 'Stacked dates above the role under 720 px.', commit: 'fix(experience): stack dates above role on mobile',
-      },
-    ],
+    flaws: {
+      1280: [
+        {
+          id: 'f-perf', reviewer: 'perf', builder: 'hero', task: 'build-hero', sel: '.facts', severity: 'medium',
+          css: '#top .facts{filter:drop-shadow(0 0 42px rgba(245,181,68,.45))}',
+          text: 'Facts card: drop-shadow filter repaints on every scroll (~14 ms paint). Drop the filter.',
+          fix: 'Removed the filter. The card border is enough.', commit: 'perf(hero): drop repainting filter on facts card',
+        },
+        {
+          id: 'f-rel', reviewer: 'sec', builder: 'nav', task: 'build-nav', sel: '.header .btn', severity: 'medium',
+          css: '',
+          text: 'Header “Résumé” opens a new tab without rel. Add rel="noreferrer".',
+          fix: '+ rel="noreferrer" on the Résumé link.', commit: 'sec(nav): rel=noreferrer on résumé link',
+        },
+      ],
+      768: [
+        {
+          id: 'f-contrast', reviewer: 'a11y', builder: 'style', task: 'style-tokens', sel: '.eyebrow', severity: 'high',
+          css: '#top .eyebrow{color:#6b5326!important}',
+          text: '“Hi, my name is” #6B5326 on #0B0D12 is 2.6:1. Contrast too low, needs 4.5:1.',
+          fix: 'Eyebrow back on --accent (#F5B544), 10.4:1.', commit: 'a11y(style): eyebrow uses --accent',
+        },
+      ],
+      375: [
+        {
+          id: 'f-mobile', reviewer: 'a11y', builder: 'experience', task: 'build-experience', sel: '.timeline__item:nth-child(1)', severity: 'high',
+          css: '@media (max-width:720px){#experience .timeline__item{grid-template-columns:150px minmax(0,1fr)!important}}',
+          text: '375 px: the dates column squeezes the job text into a 150 px strip. Fails reflow (WCAG 1.4.10).',
+          fix: 'Dates now stack above the role under 720 px.', commit: 'fix(experience): stack dates above role on mobile',
+          camera: '#experience',
+        },
+      ],
+    },
   },
   bold: {
     commands: [
       '/brief bold — big headline, accent forward, work up front',
-      '/split page → 7 sections, 7 builders, run in parallel',
-      '/order hero · projects · nav · experience · about · skills · contact',
-      '/style after build — push the accent, keep existing tokens',
+      '/split 7 sections → 7 builders in parallel · order hero, projects, nav, experience, about, skills, contact',
       '/review a11y → perf → security @ 1280 · 768 · 375',
     ],
     order: ['hero', 'projects', 'nav', 'experience', 'about', 'skills', 'contact'],
     reviewers: ['a11y', 'perf', 'sec'],
     chatter: [
-      ['hero', 'orch', 'Headline first — it carries the bold brief.'],
-      ['projects', 'orch', 'J.A.R.V.I.S + EchoWave as featured, 4 work cards below.'],
-      ['style', 'hero', 'Accent goes on the eyebrow and primary CTA only.'],
-      ['nav', 'projects', 'Linking Projects in the nav to #projects.'],
-      ['contact', 'style', 'Big “Let’s build something” title, same scale as hero?'],
+      ['hero', 'orch', 'Headline first. It carries the bold brief.'],
+      ['projects', 'orch', 'J.A.R.V.I.S and EchoWave featured, 4 work cards below.'],
     ],
-    flaws: [
-      {
-        id: 'f-contrast', reviewer: 'a11y', builder: 'projects', task: 'build-projects', vp: 1280, sel: '#projects .kicker', severity: 'high',
-        css: '#projects .kicker{color:#474d5b!important}',
-        text: 'Project kickers #474D5B on #0B0D12 are 2.3:1 — contrast too low.',
-        fix: 'Kickers back on --muted (#9AA1B2), 7.4:1.', commit: 'a11y(projects): kicker contrast to --muted',
-      },
-      {
-        id: 'f-perf', reviewer: 'perf', builder: 'hero', task: 'build-hero', vp: 768, sel: '.hero__name', severity: 'medium',
-        css: '#top .hero__name{text-shadow:0 0 28px rgba(245,181,68,.55),0 0 56px rgba(245,181,68,.35)}',
-        text: 'Headline glow: two large text-shadows cost ~11 ms paint at 768 px. Headline is bold enough without it.',
-        fix: 'Dropped the glow, kept 800 weight.', commit: 'perf(hero): remove headline text-shadow',
-      },
-      {
-        id: 'f-rel', reviewer: 'sec', builder: 'nav', task: 'build-nav', vp: 1280, sel: '.header .btn', severity: 'medium',
-        css: '',
-        text: 'Header “Résumé” opens a new tab without rel — add rel="noreferrer".',
-        fix: '+ rel="noreferrer" on the Résumé link.', commit: 'sec(nav): rel=noreferrer on résumé link',
-      },
-      {
-        id: 'f-mobile', reviewer: 'a11y', builder: 'hero', task: 'build-hero', vp: 375, sel: '.hero__name', severity: 'high',
-        css: '@media (max-width:720px){#top .hero__name{white-space:nowrap;font-size:64px}}',
-        text: '375 px: headline too long — “Anapuram.” runs off screen and gets clipped.',
-        fix: 'Let the name wrap and use the clamp() size.', commit: 'fix(hero): let the headline wrap on mobile',
-      },
-    ],
+    flaws: {
+      1280: [
+        {
+          id: 'f-contrast', reviewer: 'a11y', builder: 'hero', task: 'build-hero', sel: '.hero__tagline', severity: 'high',
+          css: '#top .hero__tagline{color:#3d4352!important}',
+          text: 'Tagline #3D4352 on #0B0D12 is 1.9:1. Contrast too low.',
+          fix: 'Tagline back on --subtle (#7E8698), 5.0:1.', commit: 'a11y(hero): tagline contrast to --subtle',
+        },
+        {
+          id: 'f-rel', reviewer: 'sec', builder: 'nav', task: 'build-nav', sel: '.header .btn', severity: 'medium',
+          css: '',
+          text: 'Header “Résumé” opens a new tab without rel. Add rel="noreferrer".',
+          fix: '+ rel="noreferrer" on the Résumé link.', commit: 'sec(nav): rel=noreferrer on résumé link',
+        },
+      ],
+      768: [
+        {
+          id: 'f-perf', reviewer: 'perf', builder: 'hero', task: 'build-hero', sel: '.hero__name', severity: 'medium',
+          css: '#top .hero__name{text-shadow:0 0 28px rgba(245,181,68,.55),0 0 56px rgba(245,181,68,.35)}',
+          text: 'Headline glow: two large text-shadows cost ~11 ms paint at 768 px. The headline is bold enough without it.',
+          fix: 'Dropped the glow, kept the 800 weight.', commit: 'perf(hero): remove headline text-shadow',
+        },
+      ],
+      375: [
+        {
+          id: 'f-mobile', reviewer: 'a11y', builder: 'hero', task: 'build-hero', sel: '.hero__name', severity: 'high',
+          css: '@media (max-width:720px){#top .hero__name{white-space:nowrap;font-size:64px}}',
+          text: '375 px: headline too long. “Anapuram.” runs off screen and gets clipped.',
+          fix: 'The name wraps again and uses the clamp() size.', commit: 'fix(hero): let the headline wrap on mobile',
+          camera: '#top',
+        },
+      ],
+    },
   },
 }
 
@@ -154,128 +156,135 @@ function buildRun(briefId) {
   const plan = plans[briefId]
   const events = []
   const push = (t, type, o) => events.push({ t: Math.round(t), type, ...o })
-  const cursor = (t, agent, sel, act = 'move', x, y) =>
-    push(t, 'cursor', { agent, to: { sel, ...(x != null ? { x } : {}), ...(y != null ? { y } : {}) }, act })
+  const cursor = (t, agent, sel, act = 'move', x = 0.5, y = 0.5) => push(t, 'cursor', { agent, to: { sel, x, y }, act })
   const say = (t, agent, text, to, kind = 'chat') => push(t, 'say', { agent, ...(to ? { to } : {}), text, kind })
   const commit = (t, agent, message) => push(t, 'commit', { sha: sha(), agent, message })
+  const task = (t, id, status) => push(t, 'task', { task: id, status })
+  const section = (t, key, state, ms) => push(t, 'section', { section: key, state, ...(ms ? { ms } : {}) })
 
   const tasks = [
-    ...plan.order.map((k) => ({ id: `build-${k}`, title: agents.find((a) => a.id === k).name.replace(' builder', ''), agent: k })),
+    ...plan.order.map((k) => ({ id: `build-${k}`, title: nameOf(k).replace(' builder', ''), agent: k })),
     { id: 'style-tokens', title: 'Style', agent: 'style' },
   ]
+  const allFlaws = Object.values(plan.flaws).flat()
+  const flawFor = (builder) => allFlaws.filter((f) => f.builder === builder && f.css)
+  const introduce = (t, builder) => flawFor(builder).forEach((f) => push(t, 'flaw', { id: f.id, css: f.css, on: true }))
 
-  // ---------- Plan (0 – 2 s) ----------
-  push(0, 'viewport', { width: 1280 })
+  // ---------- Plan: overview, 0 – 1.5 s ----------
+  push(0, 'viewport', { width: 'device' })
   push(0, 'camera', { sel: '#top', zoom: 'page' })
-  for (const s of sections) push(0, 'section', { section: s.key, state: 'empty' })
-  cursor(120, 'orch', '#top', 'move', 0.5, 0.3)
-  plan.commands.forEach((c, i) => say(200 + i * 330, 'orch', c, 'all', 'command'))
-  tasks.forEach((task, i) => push(500 + i * 120, 'task', { task: task.id, status: 'assigned' }))
-  cursor(900, 'orch', '#experience', 'select', 0.3, 0.2)
-  cursor(1500, 'orch', '#projects', 'select', 0.3, 0.2)
+  for (const s of sections) section(0, s.key, 'empty')
+  cursor(150, 'orch', '#top', 'move', 0.5, 0.3)
+  plan.commands.forEach((c, i) => say(100 + i * 450, 'orch', c, 'all', 'command'))
+  tasks.forEach((tk, i) => task(300 + i * 80, tk.id, 'assigned'))
 
-  // ---------- Parallel build (2 – 8 s) ----------
-  push(2000, 'camera', { sel: '#top', zoom: 'width' })
-  const buildEnd = {}
-  plan.order.forEach((key, i) => {
-    const start = 2000 + i * 260
-    const typeMs = 2300 + rand() * 900
-    push(start, 'task', { task: `build-${key}`, status: 'building' })
-    cursor(start, key, sectionSel[key], 'move', 0.15, 0.2)
-    cursor(start + 420, key, sectionSel[key], 'select', 0.85, 0.85)
-    push(start + 450, 'section', { section: key, state: 'wire' })
-    const typeAt = start + 1100
-    push(typeAt, 'section', { section: key, state: 'type', ms: Math.round(typeMs) })
-    spots[key].forEach((sel, j) => cursor(typeAt + (j * typeMs) / spots[key].length, key, sel, 'type', 0.1, 0.5))
-    // Flaws are introduced while building (unknowingly).
-    for (const f of plan.flaws) if (f.builder === key && f.css && !events.some((e) => e.type === 'flaw' && e.id === f.id)) push(typeAt, 'flaw', { id: f.id, css: f.css, on: true })
-    const end = typeAt + typeMs + 80
-    push(end, 'section', { section: key, state: 'done' })
-    push(end, 'task', { task: `build-${key}`, status: 'review' })
-    commit(end + 40, key, `feat(${key}): build ${sections.find((s) => s.key === key).label.replace(/^\d+ · /, '').toLowerCase()}`)
-    buildEnd[key] = end
-  })
-  plan.chatter.forEach(([from, to, text], i) => say(2600 + i * 900, from, text, to))
-  push(4300, 'camera', { sel: '#experience', zoom: 'width' })
-  push(5700, 'camera', { sel: '#projects', zoom: 'width' })
-  push(6900, 'camera', { sel: '#skills', zoom: 'width' })
-  const lastBuild = Math.max(...Object.values(buildEnd))
-  say(lastBuild + 100, 'orch', `All 7 sections in. Style agent: go.`, 'style', 'command')
+  // ---------- Build: two camera stops; everything else builds off-camera ----------
+  const B = 1500
+  push(B, 'camera', { sel: '#top', zoom: 'width' })
+  tasks.slice(0, 7).forEach((tk, i) => task(B + i * 60, tk.id, 'building'))
+  sections.forEach((s, i) => section(B + 100 + i * 80, s.key, 'wire'))
 
-  // ---------- Style (8 – 10 s) ----------
-  const st = Math.max(8000, lastBuild + 150)
-  push(st, 'task', { task: 'style-tokens', status: 'building' })
-  push(st, 'camera', { sel: '#top', zoom: 'width' })
-  cursor(st, 'style', '.hero__name', 'select', 0.2, 0.5)
-  say(st + 150, 'style', 'Fonts: Plus Jakarta Sans for text, DM Mono for labels.', 'all')
-  push(st + 600, 'style', { layer: 'fonts' })
-  cursor(st + 800, 'style', '.eyebrow', 'click', 0.5, 0.5)
-  say(st + 900, 'style', 'Colours: --accent #F5B544 on #0B0D12, existing tokens only.', 'all')
-  push(st + 1200, 'style', { layer: 'colors' })
-  cursor(st + 1350, 'style', '.hero__actions .btn--primary', 'click', 0.5, 0.5)
-  push(st + 1700, 'task', { task: 'style-tokens', status: 'review' })
-  commit(st + 1750, 'style', 'style: apply type + colour tokens')
+  // Stop A (#top): nav + hero, camera arrives at B + 800.
+  cursor(B + 750, 'hero', '.hero__name', 'move', 0.15, 0.5)
+  cursor(B + 900, 'nav', '.logo', 'move', 0.5, 0.5)
+  section(B + 1000, 'hero', 'type', 1500); introduce(B + 1000, 'hero')
+  section(B + 1100, 'nav', 'type', 1200); introduce(B + 1100, 'nav')
+  cursor(B + 1900, 'nav', '.nav', 'type', 0.3, 0.5)
+  cursor(B + 2000, 'hero', '.facts', 'type', 0.3, 0.3)
+  say(B + 1300, plan.chatter[0][0], plan.chatter[0][2], plan.chatter[0][1])
+  section(B + 2300, 'nav', 'done'); task(B + 2300, 'build-nav', 'review'); commit(B + 2320, 'nav', 'feat(nav): header, nav and mobile menu')
+  section(B + 2500, 'hero', 'done'); task(B + 2500, 'build-hero', 'review'); commit(B + 2520, 'hero', 'feat(hero): hero and quick facts card')
 
-  // ---------- Review at 1280 → 768 → 375 (10 – 15 s) ----------
-  const rv = 10000
-  say(rv, 'orch', `Review round 1: ${plan.reviewers.map((r) => agents.find((a) => a.id === r).name.replace(' reviewer', '')).join(' → ')}.`, 'all', 'command')
-  const widths = [1280, 768, 375]
-  const vpAt = { 1280: rv, 768: rv + 1700, 375: rv + 3300 }
-  for (const w of widths) push(vpAt[w], 'viewport', { width: w })
-  const roam = ['#top', '#experience', '#projects', '#contact', '.header', '#skills']
-  plan.reviewers.forEach((r, ri) => {
-    for (const w of widths) {
-      for (let k = 0; k < 2; k++) {
-        cursor(vpAt[w] + 150 + ri * 220 + k * 650, r, roam[(ri * 2 + k + w) % roam.length], 'move', 0.3 + ri * 0.2, 0.25)
-      }
-    }
-  })
-  const flagged = new Map()
-  plan.flaws.forEach((f, i) => {
-    const sameVp = plan.flaws.filter((g, j) => g.vp === f.vp && j < i).length
-    const t = vpAt[f.vp] + 750 + sameVp * 520
-    push(t - 300, 'camera', { sel: f.sel, zoom: 'width' })
-    cursor(t - 300, f.reviewer, f.sel, 'select', 0.5, 0.5)
-    push(t, 'comment', { id: f.id, agent: f.reviewer, sel: f.sel, severity: f.severity, text: f.text, viewport: f.vp })
-    say(t + 50, f.reviewer, f.text, f.builder, 'review')
-    push(t + 80, 'task', { task: f.task, status: 'rework' })
-    flagged.set(f.task, true)
-  })
-  const passAt = rv + 4700
-  for (const task of tasks) if (!flagged.has(task.id)) push(passAt, 'task', { task: task.id, status: 'done' })
-  say(passAt, plan.reviewers[0], `${tasks.length - flagged.size} of ${tasks.length} tasks pass at all 3 widths. Sent ${plan.flaws.length} issues back.`, 'orch')
-
-  // ---------- Rework (15 – 17.5 s) ----------
-  const order = [...plan.flaws].sort((a, b) => (a.vp === 375 ? -1 : b.vp === 375 ? 1 : 0))
-  let rt = 15000
-  let vpNow = 375
-  for (const f of order) {
-    if (f.vp !== 375 && vpNow === 375) {
-      push(rt, 'viewport', { width: 1280 })
-      vpNow = 1280
-      rt += 350
-    }
-    push(rt, 'camera', { sel: f.sel, zoom: 'width' })
-    cursor(rt, f.builder, f.sel, 'type', 0.3, 0.5)
-    if (f.css) push(rt + 350, 'flaw', { id: f.id, css: f.css, on: false })
-    say(rt + 100, f.builder, f.fix, f.reviewer, 'fix')
-    commit(rt + 380, f.builder, f.commit)
-    cursor(rt + 420, f.reviewer, f.sel, 'select', 0.6, 0.5)
-    push(rt + 520, 'resolve', { id: f.id, agent: f.reviewer, text: 'Re-checked — fixed.' })
-    rt += 600
+  // Stop B (#about): about + experience, camera moves at B + 2600, arrives B + 3400.
+  const C = B + 2600
+  push(C, 'camera', { sel: '#about', zoom: 'width' })
+  cursor(C + 700, 'about', '#about .prose p:first-child', 'move', 0.1, 0.5)
+  cursor(C + 850, 'experience', '.timeline__item:nth-child(1)', 'move', 0.4, 0.3)
+  section(C + 900, 'about', 'type', 1200)
+  section(C + 1000, 'experience', 'type', 1400); introduce(C + 1000, 'experience')
+  cursor(C + 1800, 'about', '#about .prose p:last-child', 'type', 0.3, 0.5)
+  cursor(C + 1900, 'experience', '.timeline__item:nth-child(2)', 'type', 0.4, 0.3)
+  say(C + 1200, plan.chatter[1][0], plan.chatter[1][2], plan.chatter[1][1])
+  section(C + 2100, 'about', 'done'); task(C + 2100, 'build-about', 'review'); commit(C + 2120, 'about', 'feat(about): about prose')
+  section(C + 2400, 'experience', 'done'); task(C + 2400, 'build-experience', 'review'); commit(C + 2420, 'experience', 'feat(experience): timeline of 4 roles')
+  // Off-camera builders finish in parallel (visible on the task chips only).
+  for (const [k, t, msg] of [
+    ['projects', C + 1300, 'feat(projects): featured + at-work cards'],
+    ['skills', C + 1700, 'feat(skills): 4 skill groups'],
+    ['contact', C + 2200, 'feat(contact): contact and footer'],
+  ]) {
+    introduce(t - 600, k)
+    section(t, k, 'done')
+    task(t, `build-${k}`, 'review')
+    commit(t + 20, k, msg)
   }
-  for (const task of flagged.keys()) {
-    push(rt, 'task', { task, status: 'review' })
-    push(rt + 350, 'task', { task, status: 'done' })
-  }
+  say(C + 2500, 'orch', 'All 7 sections in. Style agent: go.', 'style', 'command')
 
-  // ---------- Ship (17.5 – 19 s) ----------
-  const sh = 17500
-  push(sh, 'camera', { sel: '#top', zoom: 'page' })
-  cursor(sh, 'orch', '#top', 'click', 0.5, 0.2)
-  say(sh + 50, 'orch', 'All reviewers green at 1280 · 768 · 375. Shipping.', 'all', 'command')
-  commit(sh + 150, 'orch', 'release: portfolio v1')
-  push(sh + 400, 'scores', {})
+  // ---------- Style: back to the top, 1 agent moving ----------
+  const S = C + 2600
+  push(S, 'camera', { sel: '#top', zoom: 'width' })
+  task(S, 'style-tokens', 'building')
+  cursor(S + 700, 'style', '.hero__name', 'select', 0.2, 0.5)
+  say(S + 800, 'style', 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
+  push(S + 1000, 'style', { layer: 'fonts' })
+  introduce(S + 1000, 'style')
+  cursor(S + 1700, 'style', '.hero__actions .btn--primary', 'click', 0.5, 0.5)
+  push(S + 1800, 'style', { layer: 'colors' })
+  task(S + 2200, 'style-tokens', 'review')
+  commit(S + 2220, 'style', 'style: apply type + colour tokens')
+
+  // ---------- Review + rework: one stop per width ----------
+  const R = S + 2300
+  const reviewerName = (r) => nameOf(r).replace(' reviewer', '')
+  say(R, 'orch', `Review: ${plan.reviewers.map(reviewerName).join(' → ')} at 1280 · 768 · 375.`, 'all', 'command')
+  const stops = [
+    { w: 1280, t: R },
+    { w: 768, t: R + 2900 },
+    { w: 375, t: R + 5700 },
+  ]
+  const lastGlide = new Map()
+  const glide = (t, agent, sel, act, x, y) => {
+    cursor(t, agent, sel, act, x, y)
+    lastGlide.set(agent, sel)
+  }
+  for (const stop of stops) {
+    push(stop.t, 'viewport', { width: stop.w })
+    const flaws = plan.flaws[stop.w]
+    const cam = flaws.find((f) => f.camera)?.camera
+    if (cam && cam !== '#top') push(stop.t, 'camera', { sel: cam, zoom: 'width' })
+    if (stop.w === 1280) {
+      // Reviewers enter once, each straight to its first target (3 agents moving).
+      plan.reviewers.forEach((r, i) => {
+        const f = flaws.find((g) => g.reviewer === r)
+        glide(stop.t + 100 + i * 150, r, f ? f.sel : ['.hero__intro', '.hero__name', '.facts'][i], 'move', 0.7, 0.3)
+      })
+    }
+    flaws.forEach((f, i) => {
+      const at = stop.t + 900 + i * 400
+      if (lastGlide.get(f.reviewer) !== f.sel) glide(at - 650, f.reviewer, f.sel, 'select', 0.7, 0.3)
+      push(at, 'comment', { id: f.id, agent: f.reviewer, sel: f.sel, severity: f.severity, text: f.text, viewport: stop.w })
+      say(at + 50, f.reviewer, f.text, f.builder, 'review')
+      task(at + 80, f.task, 'rework')
+      glide(at + 600, f.builder, f.sel, 'type', 0.25, 0.5)
+      if (f.css) push(at + 1100, 'flaw', { id: f.id, css: f.css, on: false })
+      say(at + 1100, f.builder, f.fix, f.reviewer, 'fix')
+      commit(at + 1150, f.builder, f.commit)
+      push(at + 1500, 'resolve', { id: f.id, agent: f.reviewer, text: 'Re-checked. Fixed.' })
+      task(at + 1500, f.task, 'review')
+    })
+  }
+  const flagged = new Set(allFlaws.map((f) => f.task))
+  const passAt = stops[2].t + 2300
+  for (const tk of tasks) task(passAt, tk.id, 'done')
+  say(passAt, plan.reviewers[0], `${tasks.length - flagged.size} of ${tasks.length} passed first time, ${flagged.size} after rework. All green at 3 widths.`, 'orch')
+
+  // ---------- Ship: device width, top of page, scores ----------
+  const H = R + 8400
+  push(H, 'viewport', { width: 'device' })
+  push(H, 'camera', { sel: '#top', zoom: 'width' })
+  say(H + 100, 'orch', 'Shipping.', 'all', 'command')
+  commit(H + 200, 'orch', 'release: portfolio v1')
+  push(H + 400, 'scores', {})
 
   // ---------- Meter (simulated) ----------
   const totalIn = briefId === 'bold' ? 428_000 : 396_000
@@ -296,11 +305,10 @@ function buildRun(briefId) {
     realMs,
     phases: [
       { id: 'plan', label: 'Plan', t: 0 },
-      { id: 'build', label: 'Build', t: 2000 },
-      { id: 'style', label: 'Style', t: st },
-      { id: 'review', label: 'Review', t: rv },
-      { id: 'rework', label: 'Rework', t: 15000 },
-      { id: 'ship', label: 'Ship', t: sh },
+      { id: 'build', label: 'Build', t: B },
+      { id: 'style', label: 'Style', t: S },
+      { id: 'review', label: 'Review', t: R },
+      { id: 'ship', label: 'Ship', t: H },
     ],
     tasks,
     scores: [
@@ -310,6 +318,37 @@ function buildRun(briefId) {
     ],
     events,
   }
+}
+
+// Fails loudly if a run breaks the motion rules.
+function checkMotion(run) {
+  const errs = []
+  const moves = run.events.filter((e) => e.type === 'camera' || e.type === 'viewport')
+  const times = [...new Set(moves.map((e) => e.t))].sort((a, b) => a - b)
+  for (let i = 1; i < times.length; i++) {
+    // The camera's opening position at t = 0 is a placement, not a move.
+    const hold = times[i] - times[i - 1] - (times[i - 1] === 0 ? 0 : CAMERA_MS)
+    if (hold < MIN_HOLD) errs.push(`camera/viewport move at ${times[i]} ms only holds ${hold} ms after the previous one`)
+  }
+  const glides = new Map()
+  for (const e of run.events.filter((e) => e.type === 'cursor')) {
+    const list = glides.get(e.agent) ?? []
+    const prev = list[list.length - 1]
+    if (prev && e.t - prev.t < GLIDE_MS) errs.push(`${e.agent} glides again ${e.t - prev.t} ms after its last glide at ${e.t}`)
+    list.push(e)
+    glides.set(e.agent, list)
+  }
+  // A glide is an event whose target differs from the agent's previous one.
+  const windows = [...glides.values()].flatMap((l) =>
+    l.slice(1).filter((e, i) => JSON.stringify(e.to) !== JSON.stringify(l[i].to)).map((e) => [e.t, e.t + GLIDE_MS, e.agent]),
+  )
+  for (const [start] of windows) {
+    const moving = new Set(windows.filter(([a, b]) => a <= start && start < b).map((w) => w[2]))
+    if (moving.size > MAX_MOVING) errs.push(`${moving.size} agents moving at ${start} ms (${[...moving].join(', ')})`)
+  }
+  const last = Math.max(...run.events.map((e) => e.t))
+  if (last > run.durationMs) errs.push(`last event at ${last} ms is after durationMs`)
+  if (errs.length) throw new Error(`${run.brief}: motion rules broken\n  ${errs.join('\n  ')}`)
 }
 
 const log = {
@@ -343,5 +382,6 @@ const log = {
   ],
 }
 
+log.chapters[0].runs.forEach(checkMotion)
 writeFileSync(OUT, formatLog(log) + '\n')
-console.log(`wrote ${OUT} (${log.chapters[0].runs.map((r) => `${r.brief}: ${r.events.length} events`).join(', ')})`)
+console.log(`wrote ${OUT} (${log.chapters[0].runs.map((r) => `${r.brief}: ${r.events.length} events`).join(', ')}); motion rules OK`)

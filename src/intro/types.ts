@@ -78,7 +78,8 @@ export type BuildEvent =
   | { t: number; type: 'task'; task: string; status: TaskStatus }
   | { t: number; type: 'section'; section: string; state: SectionState; ms?: number }
   | { t: number; type: 'style'; layer: 'fonts' | 'colors' }
-  | { t: number; type: 'viewport'; width: number }
+  /** 'device' = the visitor's own layout width, used for building and for the final handoff. */
+  | { t: number; type: 'viewport'; width: number | 'device' }
   | { t: number; type: 'camera'; sel: string; zoom: 'page' | 'width' }
   | {
       t: number
