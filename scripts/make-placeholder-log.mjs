@@ -5,19 +5,25 @@
 //
 // Choreography rules (checked by checkMotion() below before anything is written):
 //  - the camera only moves between phases / section stops, and holds >= 1.5 s after each move
-//  - at most 3 agents glide at the same time
+//  - at most 3 agents move at the same time; a builder constructing an on-camera section
+//    (its 'type' build window, t0 .. t0 + ms) counts as moving for the whole window
+//  - each on-camera builder glides in once, >= 1 s before its window, and has no cursor
+//    events inside it (the renderer drives its cursor while it constructs the section)
 //  - each agent's glides are >= 1 s apart, so cursors never zigzag or teleport
+//  - says are >= 900 ms apart (the UI shows one chatter line); no 'wire' states
 
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { formatLog } from './lib/format-log.mjs'
 
 const OUT = fileURLToPath(new URL('../src/intro/build-log.json', import.meta.url))
-const DURATION = 19100
+const DURATION = 19200 // the UI adds a 1 s handoff, so ~20 s on screen
 const CAMERA_MS = 800
-const MIN_HOLD = 1400 // the plan overview may hold a touch shorter; section stops hold >= 1500
+const MIN_HOLD = 1500 // every camera / viewport stop holds >= 1.5 s after its 800 ms move
+const PLAN_HOLD = 1400 // ...except the plan overview, which starts in place at t = 0
 const GLIDE_MS = 1000
 const MAX_MOVING = 3
+const SAY_GAP = 900 // the UI shows one chatter line, so says are >= 900 ms apart
 
 const agents = [
   { id: 'orch', name: 'Orchestrator', role: 'orchestrator', color: '#e879f9' },
@@ -36,13 +42,13 @@ const agents = [
 const nameOf = (id) => agents.find((a) => a.id === id).name
 
 const sections = [
-  { key: 'nav', label: 'Header & nav', sel: '.header' },
-  { key: 'hero', label: 'Hero & quick facts', sel: '#top' },
-  { key: 'about', label: '01 · About', sel: '#about' },
-  { key: 'experience', label: '02 · Experience', sel: '#experience' },
-  { key: 'projects', label: '03 · Projects', sel: '#projects' },
-  { key: 'skills', label: '04 · Skills', sel: '#skills' },
-  { key: 'contact', label: '05 · Contact & footer', sel: '#contact, .footer' },
+  { key: 'nav', label: 'Header & nav', sel: '.header', agent: 'nav' },
+  { key: 'hero', label: 'Hero & quick facts', sel: '#top', agent: 'hero' },
+  { key: 'about', label: '01 · About', sel: '#about', agent: 'about' },
+  { key: 'experience', label: '02 · Experience', sel: '#experience', agent: 'experience' },
+  { key: 'projects', label: '03 · Projects', sel: '#projects', agent: 'projects' },
+  { key: 'skills', label: '04 · Skills', sel: '#skills', agent: 'skills' },
+  { key: 'contact', label: '05 · Contact & footer', sel: '#contact, .footer', agent: 'contact' },
 ]
 
 const briefs = [
@@ -55,8 +61,7 @@ const briefs = [
 const plans = {
   minimal: {
     commands: [
-      '/brief minimal — content first, quiet motion, fast first paint',
-      '/split 7 sections → 7 builders in parallel · order hero, about, experience, projects, skills, contact, nav',
+      '/brief minimal — content first, quiet motion, fast first paint · /split 7 sections → 7 builders in parallel · order hero, about, experience, projects, skills, contact, nav',
       '/review perf → a11y → security @ 1280 · 768 · 375',
     ],
     order: ['hero', 'about', 'experience', 'projects', 'skills', 'contact', 'nav'],
@@ -101,8 +106,7 @@ const plans = {
   },
   bold: {
     commands: [
-      '/brief bold — big headline, accent forward, work up front',
-      '/split 7 sections → 7 builders in parallel · order hero, projects, nav, experience, about, skills, contact',
+      '/brief bold — big headline, accent forward, work up front · /split 7 sections → 7 builders in parallel · order hero, projects, nav, experience, about, skills, contact',
       '/review a11y → perf → security @ 1280 · 768 · 375',
     ],
     order: ['hero', 'projects', 'nav', 'experience', 'about', 'skills', 'contact'],
@@ -161,6 +165,7 @@ function buildRun(briefId) {
   const commit = (t, agent, message) => push(t, 'commit', { sha: sha(), agent, message })
   const task = (t, id, status) => push(t, 'task', { task: id, status })
   const section = (t, key, state, ms) => push(t, 'section', { section: key, state, ...(ms ? { ms } : {}) })
+  const secSel = (key) => sections.find((s) => s.key === key).sel.split(',')[0].trim()
 
   const tasks = [
     ...plan.order.map((k) => ({ id: `build-${k}`, title: nameOf(k).replace(' builder', ''), agent: k })),
@@ -170,121 +175,126 @@ function buildRun(briefId) {
   const flawFor = (builder) => allFlaws.filter((f) => f.builder === builder && f.css)
   const introduce = (t, builder) => flawFor(builder).forEach((f) => push(t, 'flaw', { id: f.id, css: f.css, on: true }))
 
-  // ---------- Plan: overview, 0 – 1.5 s ----------
+  // ---------- Plan: overview, 0 – 1.4 s ----------
   push(0, 'viewport', { width: 'device' })
   push(0, 'camera', { sel: '#top', zoom: 'page' })
   for (const s of sections) section(0, s.key, 'empty')
   cursor(150, 'orch', '#top', 'move', 0.5, 0.3)
-  plan.commands.forEach((c, i) => say(100 + i * 450, 'orch', c, 'all', 'command'))
+  // 900 ms apart (one chatter line on screen), so the second command lands at 1000.
+  plan.commands.forEach((c, i) => say(100 + i * 900, 'orch', c, 'all', 'command'))
   tasks.forEach((tk, i) => task(300 + i * 80, tk.id, 'assigned'))
 
-  // ---------- Build: two camera stops; everything else builds off-camera ----------
-  const B = 1500
+  // ---------- Build: two camera stops. On camera, each builder glides in, then the
+  // renderer drives its cursor and constructs the section inside the build window
+  // (the 'type' state, t0 .. t0 + ms). Off camera, sections go empty -> done. ----------
+  const B = 1400
   push(B, 'camera', { sel: '#top', zoom: 'width' })
-  tasks.slice(0, 7).forEach((tk, i) => task(B + i * 60, tk.id, 'building'))
-  sections.forEach((s, i) => section(B + 100 + i * 80, s.key, 'wire'))
-
-  // Stop A (#top): nav + hero, camera arrives at B + 800.
-  cursor(B + 750, 'hero', '.hero__name', 'move', 0.15, 0.5)
-  cursor(B + 900, 'nav', '.logo', 'move', 0.5, 0.5)
-  section(B + 1000, 'hero', 'type', 1500); introduce(B + 1000, 'hero')
-  section(B + 1100, 'nav', 'type', 1200); introduce(B + 1100, 'nav')
-  cursor(B + 1900, 'nav', '.nav', 'type', 0.3, 0.5)
-  cursor(B + 2000, 'hero', '.facts', 'type', 0.3, 0.3)
-  say(B + 1300, plan.chatter[0][0], plan.chatter[0][2], plan.chatter[0][1])
-  section(B + 2300, 'nav', 'done'); task(B + 2300, 'build-nav', 'review'); commit(B + 2320, 'nav', 'feat(nav): header, nav and mobile menu')
-  section(B + 2500, 'hero', 'done'); task(B + 2500, 'build-hero', 'review'); commit(B + 2520, 'hero', 'feat(hero): hero and quick facts card')
-
-  // Stop B (#about): about + experience, camera moves at B + 2600, arrives B + 3400.
-  const C = B + 2600
-  push(C, 'camera', { sel: '#about', zoom: 'width' })
-  cursor(C + 700, 'about', '#about .prose p:first-child', 'move', 0.1, 0.5)
-  cursor(C + 850, 'experience', '.timeline__item:nth-child(1)', 'move', 0.4, 0.3)
-  section(C + 900, 'about', 'type', 1200)
-  section(C + 1000, 'experience', 'type', 1400); introduce(C + 1000, 'experience')
-  cursor(C + 1800, 'about', '#about .prose p:last-child', 'type', 0.3, 0.5)
-  cursor(C + 1900, 'experience', '.timeline__item:nth-child(2)', 'type', 0.4, 0.3)
-  say(C + 1200, plan.chatter[1][0], plan.chatter[1][2], plan.chatter[1][1])
-  section(C + 2100, 'about', 'done'); task(C + 2100, 'build-about', 'review'); commit(C + 2120, 'about', 'feat(about): about prose')
-  section(C + 2400, 'experience', 'done'); task(C + 2400, 'build-experience', 'review'); commit(C + 2420, 'experience', 'feat(experience): timeline of 4 roles')
-  // Off-camera builders finish in parallel (visible on the task chips only).
-  for (const [k, t, msg] of [
-    ['projects', C + 1300, 'feat(projects): featured + at-work cards'],
-    ['skills', C + 1700, 'feat(skills): 4 skill groups'],
-    ['contact', C + 2200, 'feat(contact): contact and footer'],
-  ]) {
-    introduce(t - 600, k)
-    section(t, k, 'done')
-    task(t, `build-${k}`, 'review')
-    commit(t + 20, k, msg)
+  plan.order.forEach((k, i) => task(B + i * 60, `build-${k}`, 'building'))
+  const construct = (key, entry, t0, end, msg) => {
+    cursor(entry, key, secSel(key), 'move', 0.08, 0.2)
+    section(t0, key, 'type', end - t0)
+    introduce(t0, key)
+    section(end, key, 'done')
+    task(end, `build-${key}`, 'review')
+    commit(end + 20, key, msg)
   }
-  say(C + 2500, 'orch', 'All 7 sections in. Style agent: go.', 'style', 'command')
+  // Stop A (#top): hero + nav.
+  construct('hero', 1500, 2500, 5300, 'feat(hero): hero and quick facts card')
+  construct('nav', 1650, 2650, 4500, 'feat(nav): header, nav and mobile menu')
+  say(2700, plan.chatter[0][0], plan.chatter[0][2], plan.chatter[0][1])
 
-  // ---------- Style: back to the top, 1 agent moving ----------
-  const S = C + 2600
-  push(S, 'camera', { sel: '#top', zoom: 'width' })
+  // Stop B (#about): about + experience; the rest finish off camera.
+  const C = 5300
+  push(C, 'camera', { sel: '#about', zoom: 'width' })
+  construct('about', 5700, 6700, 8100, 'feat(about): about prose')
+  construct('experience', 5850, 6850, 8650, 'feat(experience): timeline of 4 roles')
+  say(6900, plan.chatter[1][0], plan.chatter[1][2], plan.chatter[1][1])
+  const offCamera = {
+    projects: 'feat(projects): featured + at-work cards',
+    skills: 'feat(skills): 4 skill groups',
+    contact: 'feat(contact): contact and footer',
+  }
+  plan.order
+    .filter((k) => k in offCamera)
+    .forEach((k, i) => {
+      const t = 7000 + i * 600
+      introduce(t, k)
+      section(t, k, 'done')
+      task(t, `build-${k}`, 'review')
+      commit(t + 20, k, offCamera[k])
+    })
+
+  // ---------- Style: same camera stop; the renderer sweeps fonts, then colours, down the page ----------
+  const S = 8700
   task(S, 'style-tokens', 'building')
-  cursor(S + 700, 'style', '.hero__name', 'select', 0.2, 0.5)
-  say(S + 800, 'style', 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
-  push(S + 1000, 'style', { layer: 'fonts' })
-  introduce(S + 1000, 'style')
-  cursor(S + 1700, 'style', '.hero__actions .btn--primary', 'click', 0.5, 0.5)
-  push(S + 1800, 'style', { layer: 'colors' })
-  task(S + 2200, 'style-tokens', 'review')
-  commit(S + 2220, 'style', 'style: apply type + colour tokens')
+  cursor(S, 'style', '#about .prose p:first-child', 'select', 0.2, 0.5)
+  push(S + 300, 'style', { layer: 'fonts' })
+  introduce(S + 300, 'style')
+  say(S + 300, 'style', 'Plus Jakarta Sans + DM Mono, then --accent #F5B544. Existing tokens only.', 'all')
+  push(S + 900, 'style', { layer: 'colors' })
+  cursor(S + 1000, 'style', '.timeline__item:nth-child(1)', 'click', 0.4, 0.3)
+  task(S + 1500, 'style-tokens', 'review')
+  commit(S + 1520, 'style', 'style: apply type + colour tokens')
 
   // ---------- Review + rework: one stop per width ----------
-  const R = S + 2300
+  // Only one chatter line shows at a time (says >= 900 ms apart), so at a stop with
+  // two flaws only the first gets the review / fix lines; the second shows as its
+  // comment pin and commit.
+  const R = 10300
   const reviewerName = (r) => nameOf(r).replace(' reviewer', '')
   say(R, 'orch', `Review: ${plan.reviewers.map(reviewerName).join(' → ')} at 1280 · 768 · 375.`, 'all', 'command')
-  const stops = [
-    { w: 1280, t: R },
-    { w: 768, t: R + 2900 },
-    { w: 375, t: R + 5700 },
-  ]
   const lastGlide = new Map()
   const glide = (t, agent, sel, act, x, y) => {
     cursor(t, agent, sel, act, x, y)
     lastGlide.set(agent, sel)
   }
+  const stops = [
+    // comment / fix-glide / resolve times per flaw; says: whether this flaw gets the review + fix lines
+    { w: 1280, t: R, flaws: [{ c: 11200, g: 11700, r: 12600, says: true }, { c: 11400, g: 11900, r: 12750, says: false }] },
+    { w: 768, t: 12800, flaws: [{ c: 13700, g: 14100, r: 15000, says: true }] },
+    // The 375 fix line is cut: it would sit 500 ms before the reviewers' summary.
+    { w: 375, t: 15100, flaws: [{ c: 16000, g: 16400, r: 17300, says: true, noFixSay: true }] },
+  ]
   for (const stop of stops) {
     push(stop.t, 'viewport', { width: stop.w })
     const flaws = plan.flaws[stop.w]
     const cam = flaws.find((f) => f.camera)?.camera
-    if (cam && cam !== '#top') push(stop.t, 'camera', { sel: cam, zoom: 'width' })
+    if (stop.w === 1280) push(stop.t, 'camera', { sel: '#top', zoom: 'width' })
+    else if (cam && cam !== '#top') push(stop.t, 'camera', { sel: cam, zoom: 'width' })
     if (stop.w === 1280) {
-      // Reviewers enter once, each straight to its first target (3 agents moving).
+      // Reviewers enter once, each straight to its first target.
       plan.reviewers.forEach((r, i) => {
         const f = flaws.find((g) => g.reviewer === r)
         glide(stop.t + 100 + i * 150, r, f ? f.sel : ['.hero__intro', '.hero__name', '.facts'][i], 'move', 0.7, 0.3)
       })
     }
     flaws.forEach((f, i) => {
-      const at = stop.t + 900 + i * 400
-      if (lastGlide.get(f.reviewer) !== f.sel) glide(at - 650, f.reviewer, f.sel, 'select', 0.7, 0.3)
-      push(at, 'comment', { id: f.id, agent: f.reviewer, sel: f.sel, severity: f.severity, text: f.text, viewport: stop.w })
-      say(at + 50, f.reviewer, f.text, f.builder, 'review')
-      task(at + 80, f.task, 'rework')
-      glide(at + 600, f.builder, f.sel, 'type', 0.25, 0.5)
-      if (f.css) push(at + 1100, 'flaw', { id: f.id, css: f.css, on: false })
-      say(at + 1100, f.builder, f.fix, f.reviewer, 'fix')
-      commit(at + 1150, f.builder, f.commit)
-      push(at + 1500, 'resolve', { id: f.id, agent: f.reviewer, text: 'Re-checked. Fixed.' })
-      task(at + 1500, f.task, 'review')
+      const at = stop.flaws[i]
+      if (lastGlide.get(f.reviewer) !== f.sel) glide(at.c - 650, f.reviewer, f.sel, 'select', 0.7, 0.3)
+      push(at.c, 'comment', { id: f.id, agent: f.reviewer, sel: f.sel, severity: f.severity, text: f.text, viewport: stop.w })
+      if (at.says) say(at.c, f.reviewer, f.text, f.builder, 'review')
+      task(at.c + 80, f.task, 'rework')
+      glide(at.g, f.builder, f.sel, 'type', 0.25, 0.5)
+      const off = at.g + 500
+      if (f.css) push(off, 'flaw', { id: f.id, css: f.css, on: false })
+      if (at.says && !at.noFixSay) say(off, f.builder, f.fix, f.reviewer, 'fix')
+      commit(off + 50, f.builder, f.commit)
+      push(at.r, 'resolve', { id: f.id, agent: f.reviewer, text: 'Re-checked. Fixed.' })
+      task(at.r, f.task, 'review')
     })
   }
   const flagged = new Set(allFlaws.map((f) => f.task))
-  const passAt = stops[2].t + 2300
+  const passAt = 17400
   for (const tk of tasks) task(passAt, tk.id, 'done')
   say(passAt, plan.reviewers[0], `${tasks.length - flagged.size} of ${tasks.length} passed first time, ${flagged.size} after rework. All green at 3 widths.`, 'orch')
 
   // ---------- Ship: device width, top of page, scores ----------
-  const H = R + 8400
+  // (No "Shipping." line: it would land 100 ms after the summary. The release commit says it.)
+  const H = 17400
   push(H, 'viewport', { width: 'device' })
   push(H, 'camera', { sel: '#top', zoom: 'width' })
-  say(H + 100, 'orch', 'Shipping.', 'all', 'command')
   commit(H + 200, 'orch', 'release: portfolio v1')
-  push(H + 400, 'scores', {})
+  push(H + 600, 'scores', {})
 
   // ---------- Meter (simulated) ----------
   const totalIn = briefId === 'bold' ? 428_000 : 396_000
@@ -321,34 +331,64 @@ function buildRun(briefId) {
 }
 
 // Fails loudly if a run breaks the motion rules.
-function checkMotion(run) {
+function checkMotion(run, sectionDefs) {
   const errs = []
   const moves = run.events.filter((e) => e.type === 'camera' || e.type === 'viewport')
   const times = [...new Set(moves.map((e) => e.t))].sort((a, b) => a - b)
   for (let i = 1; i < times.length; i++) {
     // The camera's opening position at t = 0 is a placement, not a move.
-    const hold = times[i] - times[i - 1] - (times[i - 1] === 0 ? 0 : CAMERA_MS)
-    if (hold < MIN_HOLD) errs.push(`camera/viewport move at ${times[i]} ms only holds ${hold} ms after the previous one`)
+    const placement = times[i - 1] === 0
+    const hold = times[i] - times[i - 1] - (placement ? 0 : CAMERA_MS)
+    const min = placement ? PLAN_HOLD : MIN_HOLD
+    if (hold < min) errs.push(`camera/viewport move at ${times[i]} ms only holds ${hold} ms after the previous one (min ${min})`)
   }
-  const glides = new Map()
+  for (const e of run.events) if (e.type === 'section' && e.state === 'wire') errs.push(`section ${e.section} still uses 'wire' at ${e.t} ms`)
+
+  const cursorsOf = new Map()
   for (const e of run.events.filter((e) => e.type === 'cursor')) {
-    const list = glides.get(e.agent) ?? []
+    const list = cursorsOf.get(e.agent) ?? []
     const prev = list[list.length - 1]
     if (prev && e.t - prev.t < GLIDE_MS) errs.push(`${e.agent} glides again ${e.t - prev.t} ms after its last glide at ${e.t}`)
     list.push(e)
-    glides.set(e.agent, list)
+    cursorsOf.set(e.agent, list)
   }
-  // A glide is an event whose target differs from the agent's previous one.
-  const windows = [...glides.values()].flatMap((l) =>
-    l.slice(1).filter((e, i) => JSON.stringify(e.to) !== JSON.stringify(l[i].to)).map((e) => [e.t, e.t + GLIDE_MS, e.agent]),
+
+  // Build windows: an on-camera section under construction; its builder's cursor is
+  // driven by the renderer for the whole window, so it counts as moving throughout.
+  const builderOf = (key) => sectionDefs.find((s) => s.key === key)?.agent ?? key
+  const buildWindows = run.events
+    .filter((e) => e.type === 'section' && e.state === 'type')
+    .map((e) => [e.t, e.t + (e.ms ?? 1500), builderOf(e.section)])
+  for (const [t0, t1, agent] of buildWindows) {
+    const list = cursorsOf.get(agent) ?? []
+    const before = list.filter((e) => e.t < t0)
+    const inside = list.filter((e) => e.t >= t0 && e.t <= t1)
+    if (before.length !== 1) errs.push(`${agent} needs exactly one entry glide before its build window at ${t0} ms (has ${before.length})`)
+    else if (before[0].t + GLIDE_MS > t0) errs.push(`${agent}'s entry glide at ${before[0].t} ms ends after its build window starts at ${t0} ms`)
+    for (const e of inside) errs.push(`${agent} has a cursor event at ${e.t} ms inside its build window ${t0}–${t1}`)
+  }
+
+  // A glide is a cursor event whose target differs from the agent's previous one
+  // (an agent's first event is its entry glide).
+  const glideWindows = [...cursorsOf.values()].flatMap((l) =>
+    l.filter((e, i) => i === 0 || JSON.stringify(e.to) !== JSON.stringify(l[i - 1].to)).map((e) => [e.t, e.t + GLIDE_MS, e.agent]),
   )
+  const windows = [...glideWindows, ...buildWindows]
   for (const [start] of windows) {
     const moving = new Set(windows.filter(([a, b]) => a <= start && start < b).map((w) => w[2]))
     if (moving.size > MAX_MOVING) errs.push(`${moving.size} agents moving at ${start} ms (${[...moving].join(', ')})`)
   }
+
+  const says = run.events.filter((e) => e.type === 'say')
+  for (let i = 1; i < says.length; i++) {
+    const gap = says[i].t - says[i - 1].t
+    if (gap < SAY_GAP) errs.push(`say at ${says[i].t} ms is only ${gap} ms after the previous one (one chatter line on screen)`)
+  }
+
   const last = Math.max(...run.events.map((e) => e.t))
   if (last > run.durationMs) errs.push(`last event at ${last} ms is after durationMs`)
   if (errs.length) throw new Error(`${run.brief}: motion rules broken\n  ${errs.join('\n  ')}`)
+  return { buildWindows: buildWindows.length, glides: glideWindows.length, says: says.length, cameraStops: times.length }
 }
 
 const log = {
@@ -382,6 +422,8 @@ const log = {
   ],
 }
 
-log.chapters[0].runs.forEach(checkMotion)
+const ch = log.chapters[0]
+const stats = ch.runs.map((r) => ({ brief: r.brief, events: r.events.length, ...checkMotion(r, ch.sections) }))
 writeFileSync(OUT, formatLog(log) + '\n')
-console.log(`wrote ${OUT} (${log.chapters[0].runs.map((r) => `${r.brief}: ${r.events.length} events`).join(', ')}); motion rules OK`)
+for (const s of stats) console.log(`  ${s.brief}: ${s.events} events, ${s.buildWindows} build windows, ${s.glides} glides, ${s.says} says, ${s.cameraStops} camera/viewport stops`)
+console.log(`wrote ${OUT}; motion rules OK`)
