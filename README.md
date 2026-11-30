@@ -55,17 +55,22 @@ LinkedIn, WhatsApp, Slack or X.
 
 ## Build replay intro
 
-On the first visit in a browser session, a panel plays a ~19 s replay of agents
-building this page: an orchestrator plans, 7 section builders work in parallel,
-a style agent applies the tokens, and performance / accessibility / security
-reviewers check 1280, 768 and 375 px widths, leave comments and send work back
-for rework. It is non-modal: the real page behind it is usable the whole time,
-and **Skip** is always visible.
+On the first visit in a browser session, a full-screen intro plays a ~20 s replay of
+agents building this page: an orchestrator plans, 7 section builders work in parallel,
+a style agent applies the tokens, and performance / accessibility / security reviewers
+check 1280, 768 and 375 px widths, leave comments and send work back. At the end the
+preview grows to fill the screen and hands off to the real page with no jump, then the
+overlay is removed.
 
-- `?intro=off` turns it off, `?intro=on` forces it. `prefers-reduced-motion` never autoplays.
-- The footer link "Watch this page build itself" replays it.
+- **Skip intro** is pinned top-right from the first frame (it is in the main bundle, so it
+  shows before the intro code loads). **Esc** also skips. The page behind is `inert` while covered.
+- No autoplay with `?intro=off`, a deep link (`/#projects`), `prefers-reduced-motion`, or a
+  second visit in the same session. `?intro=on` forces it. **Replay the build** in the footer replays it.
 - The preview is a same-origin iframe of `/?intro=off` (so `vercel.json` allows `SAMEORIGIN` framing only).
   Build effects are CSS injected into that copy; the portfolio components have no build-mode code.
+- Motion is deliberately calm: the camera only moves between phases or section stops (800 ms
+  ease-in-out, then a 1.5 s+ hold), at most 3 agents glide at once, and cursors glide at a
+  steady speed. The data generator refuses to write a log that breaks these rules.
 
 ### Files
 
@@ -74,8 +79,9 @@ and **Skip** is always visible.
 | Replay data (the only input to the animation) | `src/intro/build-log.json` |
 | Its schema | `src/intro/types.ts` |
 | Pure replay engine, `stateAt(run, t)` | `src/intro/replay.ts` |
-| Panel, preview, cursors | `src/intro/BuildIntro.tsx`, `src/intro/Preview.tsx`, `src/intro/intro.css` |
+| Overlay, preview, cursors, handoff | `src/intro/BuildIntro.tsx`, `src/intro/Preview.tsx`, `src/intro/intro.css` |
 | Autoplay rules | `src/intro/shouldPlay.ts` |
+| First-frame Skip shell | `IntroShell` in `src/App.tsx`, `.bi-skip` in `src/styles.css` |
 | Placeholder data generator | `scripts/make-placeholder-log.mjs` |
 
 `build-log.json` is a list of **chapters** (`v1-build` today). A later run, such as
@@ -88,7 +94,7 @@ its agents, sections, briefs (Minimal / Bold), one **run** per brief, and the
 ### Re-recording the build
 
 The current data is **simulated placeholder data** (labelled "Simulated" in the UI).
-To regenerate it:
+To regenerate it (this also checks the motion rules):
 
 ```bash
 node scripts/make-placeholder-log.mjs
