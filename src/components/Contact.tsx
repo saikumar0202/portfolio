@@ -33,7 +33,7 @@ export function SiteFooter({ onReplay }: { onReplay?: () => void }) {
       <p>Designed &amp; built by {profile.name} · {YEAR}</p>
       {onReplay && (
         <button type="button" className="replay-link bi-replay-link" onClick={onReplay}>
-          Watch this page build itself
+          Replay the build
         </button>
       )}
     </footer>

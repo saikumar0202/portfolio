@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { about, nav, skills } from './data/profile'
 import { useActiveSection } from './hooks/useActiveSection'
 import { useReveal } from './hooks/useReveal'
@@ -11,6 +12,7 @@ import { Projects } from './components/Projects'
 import { Contact, SiteFooter } from './components/Contact'
 import { JarvisPage } from './components/JarvisPage'
 import { prefersReducedMotion, shouldAutoPlay } from './intro/shouldPlay'
+import { IntroBoundary } from './intro/IntroBoundary'
 
 const BuildIntro = lazy(() => import('./intro/BuildIntro'))
 
@@ -27,17 +29,7 @@ function PortfolioPage() {
   useReveal()
   const active = useActiveSection(SECTION_IDS)
   const [intro, setIntro] = useState(shouldAutoPlay)
-  const closeIntro = useCallback(() => {
-    // If focus was inside the replay panel, hand it back to the page.
-    const panel = document.querySelector('.bi')
-    const hadFocus = panel?.contains(document.activeElement)
-    setIntro(false)
-    if (hadFocus) {
-      const main = document.getElementById('main')
-      main?.setAttribute('tabindex', '-1')
-      main?.focus({ preventScroll: true })
-    }
-  }, [])
+  const closeIntro = useCallback(() => setIntro(false), [])
 
   return (
     <div ref={pageRef} className="page">
@@ -76,11 +68,26 @@ function PortfolioPage() {
         <Contact />
       </main>
       <SiteFooter onReplay={intro ? undefined : () => setIntro(true)} />
-      {intro && (
-        <Suspense fallback={null}>
-          <BuildIntro onClose={closeIntro} reducedMotion={prefersReducedMotion()} />
-        </Suspense>
-      )}
+      {intro &&
+        createPortal(
+          <IntroBoundary onError={closeIntro}>
+            <Suspense fallback={<IntroShell onSkip={closeIntro} />}>
+              <BuildIntro onClose={closeIntro} reducedMotion={prefersReducedMotion()} />
+            </Suspense>
+          </IntroBoundary>,
+          document.body,
+        )}
+    </div>
+  )
+}
+
+/** First-frame stand-in while the intro chunk loads: backdrop + the same Skip button. */
+function IntroShell({ onSkip }: { onSkip: () => void }) {
+  return (
+    <div className="bi-shell">
+      <button type="button" className="bi-skip" onClick={onSkip} autoFocus>
+        Skip intro <span aria-hidden="true">→</span>
+      </button>
     </div>
   )
 }

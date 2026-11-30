@@ -419,3 +419,23 @@ a:hover { color: var(--accent); }
   .jarvis-hero__actions .btn { width: 100%; }
   .jarvis-facts { flex-direction: column; gap: 9px; }
 }
+
+/* ---------- Build intro: Skip button + first-frame shell ----------
+   Lives in the main bundle so Skip is on screen from the very first frame,
+   before the intro chunk has loaded. The intro's own top bar puts its Skip
+   in exactly the same spot. */
+.bi-shell { position: fixed; inset: 0; z-index: 1000; background: #07090d; }
+.bi-shell .bi-skip { position: absolute; top: 12px; right: 20px; }
+.bi-skip {
+  justify-self: end;
+  font: inherit; font-weight: 800; font-size: 16px; cursor: pointer;
+  min-height: 48px; padding: 0 22px; border-radius: 12px; border: 0;
+  background: var(--accent); color: var(--bg);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.bi-skip:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
+.bi-skip:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .bi-skip { font-size: 15px; padding: 0 16px; min-height: 46px; }
+  .bi-shell .bi-skip { top: 10px; right: 12px; }
+}

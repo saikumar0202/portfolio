@@ -14,6 +14,8 @@ export function shouldAutoPlay() {
   const param = new URLSearchParams(window.location.search).get('intro')
   if (param === 'off') return false
   if (param === 'on') return true
+  // Deep links (/#projects) go straight to the content.
+  if (window.location.hash) return false
   // Reduced motion: show the finished page, no autoplay.
   if (prefersReducedMotion()) return false
   try {

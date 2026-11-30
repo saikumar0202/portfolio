@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import logJson from './build-log.json'
 import { Preview } from './Preview'
 import { formatDuration, formatTokens, stateAt, type ReplayState } from './replay'
@@ -7,33 +7,98 @@ import './intro.css'
 
 const log = logJson as unknown as BuildLog
 const CHAPTER_ID = 'v1-build'
+const HANDOFF_MS = 1000
+const READY_TIMEOUT_MS = 1500
 
-const COLUMNS: { id: TaskStatus; label: string }[] = [
-  { id: 'assigned', label: 'Assigned' },
-  { id: 'building', label: 'Building' },
-  { id: 'review', label: 'Review' },
-  { id: 'rework', label: 'Rework' },
-  { id: 'done', label: 'Done' },
-]
+const STATUS: Record<TaskStatus, { glyph: string; label: string }> = {
+  assigned: { glyph: '○', label: 'Assigned' },
+  building: { glyph: '◐', label: 'Building' },
+  review: { glyph: '◎', label: 'Review' },
+  rework: { glyph: '↺', label: 'Rework' },
+  done: { glyph: '✓', label: 'Done' },
+}
 
 type Props = { onClose: () => void; reducedMotion: boolean }
+type Pop = 'details' | 'how' | null
 
 export default function BuildIntro({ onClose, reducedMotion }: Props) {
   const chapter = log.chapters.find((c) => c.id === CHAPTER_ID) ?? log.chapters[0]
   const [brief, setBrief] = useState(chapter.briefs[0].id)
   const run = chapter.runs.find((r) => r.brief === brief) ?? chapter.runs[0]
   const [t, setT] = useState(reducedMotion ? run.durationMs : 0)
-  const [playing, setPlaying] = useState(!reducedMotion)
-  const [tab, setTab] = useState<'board' | 'chatter'>('board')
-  const panelRef = useRef<HTMLElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [pop, setPop] = useState<Pop>(null)
+  const [handoff, setHandoff] = useState(0)
+  const [deviceWidth, setDeviceWidth] = useState(() => document.documentElement.clientWidth)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const skipRef = useRef<HTMLButtonElement>(null)
+  const tRef = useRef(t)
   const agents = useMemo(() => new Map(chapter.agents.map((a) => [a.id, a])), [chapter])
 
-  const tRef = useRef(t)
   useEffect(() => {
     tRef.current = t
   }, [t])
 
+  // While the overlay covers the page: page is inert (no hidden focus targets) and
+  // sits at the top, so the final frame of the preview matches it exactly.
+  // Skip gets focus first, so Enter skips straight to the portfolio.
+  useEffect(() => {
+    const page = document.querySelector<HTMLElement>('.page')
+    if (page) page.inert = true
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
+    skipRef.current?.focus({ preventScroll: true })
+    return () => {
+      if (page) page.inert = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const onResize = () => setDeviceWidth(document.documentElement.clientWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  // Esc skips from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      if (pop) setPop(null)
+      else onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose, pop])
+
+  // The overlay covers the page: wheel / touch must not scroll the page behind it.
+  useEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const block = (e: Event) => {
+      if (!(e.target as HTMLElement).closest('.bi-pop')) e.preventDefault()
+    }
+    el.addEventListener('wheel', block, { passive: false })
+    el.addEventListener('touchmove', block, { passive: false })
+    return () => {
+      el.removeEventListener('wheel', block)
+      el.removeEventListener('touchmove', block)
+    }
+  }, [])
+
+  // Start once the preview has rendered (or after a short timeout), never under reduced motion.
+  const started = useRef(false)
+  const onReady = useCallback(() => {
+    if (started.current || reducedMotion) return
+    started.current = true
+    setPlaying(true)
+  }, [reducedMotion])
+  useEffect(() => {
+    const id = setTimeout(onReady, READY_TIMEOUT_MS)
+    return () => clearTimeout(id)
+  }, [onReady])
+
   // Replay clock.
+  const [finished, setFinished] = useState(false)
   useEffect(() => {
     if (!playing) return
     let raf = 0
@@ -43,21 +108,29 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       last = now
       tRef.current = next
       setT(next)
-      if (next >= run.durationMs) setPlaying(false)
-      else raf = requestAnimationFrame(tick)
+      if (next >= run.durationMs) {
+        setPlaying(false)
+        setFinished(true)
+      } else raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [playing, run.durationMs])
 
-  // Escape closes, but only when focus is inside the panel (the page stays usable).
+  // Played to the end: grow the preview to full screen, then hand over to the real page.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && panelRef.current?.contains(document.activeElement)) onClose()
+    if (!finished || pop || reducedMotion) return
+    let raf = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / HANDOFF_MS)
+      setHandoff(p)
+      if (p < 1) raf = requestAnimationFrame(tick)
+      else onClose()
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [finished, pop, reducedMotion, onClose])
 
   const state = stateAt(run, t)
   const simulated = chapter.provenance.kind === 'simulated'
@@ -66,27 +139,44 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
     if (id === brief) return
     setBrief(id)
     const next = chapter.runs.find((r) => r.brief === id) ?? run
+    setFinished(false)
     setT(reducedMotion ? next.durationMs : 0)
+    tRef.current = reducedMotion ? next.durationMs : 0
     setPlaying(!reducedMotion)
   }
 
   const seek = (ms: number) => {
     setPlaying(false)
+    setFinished(false)
     setT(Math.max(0, Math.min(run.durationMs, ms)))
   }
 
   const togglePlay = () => {
-    if (t >= run.durationMs) setT(0)
+    if (t >= run.durationMs) {
+      setT(0)
+      tRef.current = 0
+    }
+    setFinished(false)
     setPlaying((p) => !p || t >= run.durationMs)
   }
 
+  const last = state.messages[state.messages.length - 1]
+
   return (
-    <aside ref={panelRef} className="bi" aria-label="Build replay: watch this page build itself">
-      <header className="bi-head">
-        <div className="bi-head__title">
+    <div
+      ref={rootRef}
+      className={`bi ${handoff > 0 ? 'is-handoff' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Intro: watch agents build this page"
+      style={{ ['--chrome' as string]: String(1 - Math.min(1, handoff * 2.5)) }}
+    >
+      <header className="bi-top">
+        <div className="bi-top__title">
           <span className="bi-phase">{state.done ? 'Built' : state.phase}</span>
           <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={chapter.provenance.note}>
-            {chapter.provenance.label}
+            <span className="bi-badge__long">{chapter.provenance.label}</span>
+            <span className="bi-badge__short">{simulated ? 'Simulated' : 'Real run'}</span>
           </span>
         </div>
         <div className="bi-brief" role="group" aria-label="Brief">
@@ -96,90 +186,73 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
             </button>
           ))}
         </div>
-        <button type="button" className="bi-skip" onClick={onClose}>
-          {state.done ? 'Close' : 'Skip'} <span aria-hidden="true">✕</span>
+        <button ref={skipRef} type="button" className="bi-skip" onClick={onClose}>
+          {state.done ? 'Enter site' : 'Skip intro'} <span aria-hidden="true">→</span>
         </button>
       </header>
 
-      <Preview chapter={chapter} state={state} agents={agents} />
+      <Preview chapter={chapter} state={state} agents={agents} deviceWidth={deviceWidth} handoff={handoff} onReady={onReady} />
 
-      <div className="bi-body">
-        {state.showScores && <Scores run={run} simulated={simulated} />}
-        {state.done && <p className="bi-done">Built. The page behind this panel is the finished, working portfolio.</p>}
-
-        <div className="bi-tabs" role="tablist" aria-label="Build views">
-          <button type="button" role="tab" aria-selected={tab === 'board'} onClick={() => setTab('board')}>Task board</button>
-          <button type="button" role="tab" aria-selected={tab === 'chatter'} onClick={() => setTab('chatter')}>Agent chatter</button>
+      <footer className="bi-strip">
+        <ul className="bi-chips" aria-label="Tasks">
+          {run.tasks.map((task) => {
+            const st = state.tasks[task.id]
+            return (
+              <li key={task.id} className={`bi-chip ${st ? `is-${st}` : 'is-none'}`} style={{ ['--c' as string]: agents.get(task.agent)?.color }} aria-label={`${task.title}: ${st ? STATUS[st].label : 'not started'}`}>
+                <span className="bi-chip__glyph" aria-hidden="true">{st ? STATUS[st].glyph : '·'}</span>
+                {task.title}
+              </li>
+            )
+          })}
+        </ul>
+        <div className="bi-line">
+          {state.showScores ? (
+            <Scores run={run} simulated={simulated} />
+          ) : last ? (
+            <ChatLine key={state.messages.length} msg={last} agents={agents} />
+          ) : null}
         </div>
-        <div className="bi-split">
-          <Board run={run} state={state} agents={agents} hidden={tab !== 'board'} />
-          <Chatter state={state} agents={agents} hidden={tab !== 'chatter'} />
+        <div className="bi-tools">
+          <button type="button" aria-expanded={pop === 'details'} onClick={() => setPop(pop === 'details' ? null : 'details')}>Details</button>
+          <button type="button" aria-expanded={pop === 'how'} onClick={() => setPop(pop === 'how' ? null : 'how')}>How I built this</button>
         </div>
-
-        <details className="bi-more">
-          <summary>Details: tokens, cost, commits, timeline</summary>
-          <Details chapter={chapter} run={run} state={state} simulated={simulated} playing={playing} togglePlay={togglePlay} seek={seek} />
-        </details>
-
-        <details className="bi-more">
-          <summary>{chapter.howBuilt.title}</summary>
-          <div className="bi-how">
-            <p>{chapter.howBuilt.intro}</p>
-            <ol>
-              {chapter.howBuilt.steps.map((s) => (
-                <li key={s.title}><strong>{s.title}.</strong> {s.body}</li>
-              ))}
-            </ol>
+        {pop && (
+          <div className="bi-pop" role="region" aria-label={pop === 'details' ? 'Build details' : chapter.howBuilt.title}>
+            <button type="button" className="bi-pop__close" onClick={() => setPop(null)} aria-label="Close panel">✕</button>
+            {pop === 'details' ? (
+              <Details chapter={chapter} run={run} state={state} simulated={simulated} playing={playing} togglePlay={togglePlay} seek={seek} />
+            ) : (
+              <div className="bi-how">
+                <h2>{chapter.howBuilt.title}</h2>
+                <p>{chapter.howBuilt.intro}</p>
+                <ol>
+                  {chapter.howBuilt.steps.map((s) => (
+                    <li key={s.title}><strong>{s.title}.</strong> {s.body}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
           </div>
-        </details>
-      </div>
+        )}
+      </footer>
 
-      <p className="bi-sr" aria-live="polite">{state.done ? `Build complete. ${run.scores.map((s) => `${s.label} ${s.value}`).join(', ')}.` : ''}</p>
-    </aside>
-  )
-}
-
-function Board({ run, state, agents, hidden }: { run: Run; state: ReplayState; agents: Map<string, Agent>; hidden: boolean }) {
-  return (
-    <div className={`bi-board ${hidden ? 'is-tab-hidden' : ''}`} role="tabpanel" aria-label="Task board">
-      {COLUMNS.map((col) => {
-        const items = run.tasks.filter((task) => state.tasks[task.id] === col.id)
-        return (
-          <div key={col.id} className={`bi-col bi-col--${col.id}`}>
-            <p className="bi-col__head">{col.label} <span>{items.length}</span></p>
-            <ul>
-              {items.map((task) => (
-                <li key={task.id} style={{ ['--c' as string]: agents.get(task.agent)?.color }}>{task.title}</li>
-              ))}
-            </ul>
-          </div>
-        )
-      })}
+      <p className="bi-sr" aria-live="polite">
+        {state.done ? `Build complete. ${run.scores.map((s) => `${s.label} ${s.value}`).join(', ')}.` : ''}
+      </p>
     </div>
   )
 }
 
-function Chatter({ state, agents, hidden }: { state: ReplayState; agents: Map<string, Agent>; hidden: boolean }) {
-  const listRef = useRef<HTMLOListElement>(null)
-  const count = state.messages.length
-  useEffect(() => {
-    const el = listRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [count])
+function ChatLine({ msg, agents }: { msg: ReplayState['messages'][number]; agents: Map<string, Agent> }) {
+  const from = agents.get(msg.agent)
+  const to = msg.to && msg.to !== 'all' ? agents.get(msg.to) : null
   return (
-    <ol ref={listRef} className={`bi-chat ${hidden ? 'is-tab-hidden' : ''}`} role="tabpanel" aria-label="Agent chatter">
-      {state.messages.map((m, i) => {
-        const from = agents.get(m.agent)
-        const to = m.to && m.to !== 'all' ? agents.get(m.to) : null
-        return (
-          <li key={i} className={`bi-msg bi-msg--${m.kind ?? 'chat'}`}>
-            <span className="bi-msg__who" style={{ color: from?.color }}>{from?.name}</span>
-            {to && <span className="bi-msg__to"> → {to.name}</span>}
-            <span className="bi-msg__text">{m.text}</span>
-          </li>
-        )
-      })}
-    </ol>
+    <p className={`bi-msg bi-msg--${msg.kind ?? 'chat'}`}>
+      <span className="bi-msg__who" style={{ color: from?.color }}>{from?.name}</span>
+      {to && <span className="bi-msg__to"> → {to.name}</span>}
+      <span className="bi-msg__sep">: </span>
+      <span className="bi-msg__text">{msg.text}</span>
+    </p>
   )
 }
 
@@ -187,10 +260,9 @@ function Scores({ run, simulated }: { run: Run; simulated: boolean }) {
   return (
     <div className="bi-scores" aria-label="Review scores">
       {run.scores.map((s) => (
-        <div key={s.id} className="bi-score">
-          <span className="bi-score__value">{s.value}</span>
-          <span className="bi-score__label">{s.label}</span>
-        </div>
+        <span key={s.id} className="bi-score">
+          <b>{s.value}</b> {s.label}
+        </span>
       ))}
       {simulated && <span className="bi-sim">Simulated</span>}
     </div>
@@ -211,22 +283,20 @@ function Details({ chapter, run, state, simulated, playing, togglePlay, seek }: 
   const m = state.meter
   return (
     <div className="bi-details">
+      <h2>Build details {simulated && <span className="bi-sim">Simulated</span>}</h2>
       <div className="bi-meter">
         <div><span>Tokens in</span><b>{formatTokens(m.tokensIn)}</b></div>
         <div><span>Tokens out</span><b>{formatTokens(m.tokensOut)}</b></div>
         <div><span>Cost</span><b>${m.costUsd.toFixed(2)}</b></div>
         <div><span>Real time</span><b>{formatDuration(m.realMs)}</b></div>
-        {simulated && <span className="bi-sim">Simulated</span>}
       </div>
       <p className="bi-note">
-        {formatDuration(run.realMs)} of real work replayed in {formatDuration(run.durationMs)}.
+        {formatDuration(run.realMs)} of agent work replayed in {formatDuration(run.durationMs)}.
         {chapter.provenance.note ? ` ${chapter.provenance.note}` : ''}
       </p>
 
       <div className="bi-scrub">
-        <button type="button" onClick={togglePlay}>
-          {playing ? 'Pause' : state.done ? 'Replay' : 'Play'}
-        </button>
+        <button type="button" onClick={togglePlay}>{playing ? 'Pause' : state.done ? 'Replay' : 'Play'}</button>
         <input
           type="range"
           min={0}
@@ -246,7 +316,13 @@ function Details({ chapter, run, state, simulated, playing, togglePlay, seek }: 
         ))}
       </div>
 
-      <p className="bi-sub">Commits {simulated && <span className="bi-sim">Simulated</span>}</p>
+      <p className="bi-legend">
+        {Object.values(STATUS).map((s) => (
+          <span key={s.label}><span aria-hidden="true">{s.glyph}</span> {s.label}</span>
+        ))}
+      </p>
+
+      <h3>Commits</h3>
       <ol className="bi-commits">
         {[...state.commits].reverse().map((c) => (
           <li key={c.sha}><code>{c.sha}</code> {c.message}</li>
