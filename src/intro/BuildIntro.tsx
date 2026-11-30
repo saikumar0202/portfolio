@@ -164,7 +164,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       className={`bi ${handoff > 0 ? 'is-handoff' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Intro: watch AI agents build this page"
+      aria-label="Intro: watch AI agents rebuild this page in a sandbox"
       style={{ ['--chrome' as string]: String(1 - Math.min(1, handoff * 2.5)) }}
     >
       <IntroTop onSkip={onClose} skipRef={skipRef} done={state.done} />
@@ -186,9 +186,15 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
         <p className="bi-now">
           <span className="bi-phase">{state.done ? 'Built' : state.phase}</span>
           <span className="bi-now__text">{state.caption}</span>
+        </p>
+        {/* Always visible, every width: what this is and how much it is sped up. */}
+        <p className="bi-prov">
           <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={provenance.note}>
             <span className="bi-badge__long">{provenance.label}</span>
-            <span className="bi-badge__short">{simulated ? 'Simulated' : 'Real run'}</span>
+            <span className="bi-badge__short">{provenance.shortLabel ?? (simulated ? 'Simulated' : 'Real run')}</span>
+          </span>
+          <span className="bi-prov__time">
+            {formatDuration(run.realMs)} of real work shown in {formatDuration(run.durationMs)}
           </span>
         </p>
         <div className="bi-line">
@@ -244,7 +250,8 @@ function ChatLine({ msg, agents }: { msg: ReplayState['messages'][number]; agent
 
 function Scores({ run, simulated }: { run: Run; simulated: boolean }) {
   return (
-    <div className="bi-scores" aria-label="Review scores">
+    <div className="bi-scores" aria-label={run.scoresSource ? `Scores: ${run.scoresSource.label}` : 'Scores'}>
+      {run.scoresSource && <span className="bi-scores__src">{run.scoresSource.label}:</span>}
       {run.scores.map((s) => (
         <span key={s.id} className="bi-score" title={s.detail}>
           <b>{s.value}{s.max !== 100 ? `/${s.max}` : ''}</b> {s.label}
@@ -267,16 +274,32 @@ type DetailsProps = {
 
 function Details({ provenance, run, state, simulated, playing, togglePlay, seek }: DetailsProps) {
   const m = state.meter
+  const orch = m.costOrchUsd
   return (
     <div className="bi-details">
       <h2>Build details {simulated && <span className="bi-sim">Simulated</span>}</h2>
       <h3 id="bi-meter-title">So far in this run, at this point of the replay</h3>
       <div className="bi-meter" role="group" aria-labelledby="bi-meter-title">
-        <div><span>Tokens in so far</span><b>{formatTokens(m.tokensIn)}</b></div>
+        {m.cacheRead !== null ? (
+          <>
+            <div><span>New input tokens so far</span><b>{formatTokens(m.tokensIn - m.cacheRead)}</b></div>
+            <div><span>Cache reads so far (re-read context)</span><b>{formatTokens(m.cacheRead)}</b></div>
+          </>
+        ) : (
+          <div><span>Tokens in so far</span><b>{formatTokens(m.tokensIn)}</b></div>
+        )}
         <div><span>Tokens out so far</span><b>{formatTokens(m.tokensOut)}</b></div>
-        <div><span>Cost so far</span><b>${m.costUsd.toFixed(2)}</b></div>
         <div><span>Real time elapsed so far</span><b>{formatDuration(m.realMs)}</b></div>
+        {orch !== null ? (
+          <div className="bi-meter__wide">
+            <span>Cost so far, at list prices</span>
+            <b>${(m.costUsd - orch).toFixed(2)} measured <small>(sub-agents)</small> + ~${orch.toFixed(2)} <small>orchestrator share (estimate)</small></b>
+          </div>
+        ) : (
+          <div><span>Cost so far</span><b>${m.costUsd.toFixed(2)}</b></div>
+        )}
       </div>
+      {run.costNote && <p className="bi-note">{run.costNote}</p>}
       <p className="bi-note">
         Whole run: {formatDuration(run.realMs)} of real agent work, replayed here in {formatDuration(run.durationMs)}.
         {provenance.note ? ` ${provenance.note}` : ''}
@@ -309,7 +332,8 @@ function Details({ provenance, run, state, simulated, playing, togglePlay, seek 
         ))}
       </p>
 
-      <h3>Scores{simulated ? '' : ' (measured on the real page)'}</h3>
+      <h3>Scores{run.scoresSource ? `: ${run.scoresSource.label}` : ''}</h3>
+      {run.scoresSource?.note && <p className="bi-note">{run.scoresSource.note}</p>}
       <ul className="bi-score-list">
         {run.scores.map((s) => (
           <li key={s.id}><b>{s.label} {s.value}{s.max !== 100 ? `/${s.max}` : ''}</b>{s.detail ? ` — ${s.detail}` : ''}</li>

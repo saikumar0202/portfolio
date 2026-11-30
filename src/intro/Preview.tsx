@@ -253,7 +253,7 @@ export function Preview({ chapter, run, state, agents, deviceWidth, handoff, onR
         style={{ left: win.x, top: win.y, width: win.w, height: win.h, borderRadius: lerp(14, 0, h) }}
       >
         <div className="bi-frame" style={{ width, height: docH, transform: `translate(${offX}px, ${inset - camY}px) scale(${scale})` }}>
-          <iframe ref={frameRef} src={PREVIEW_URL} title="Preview of this page being built" tabIndex={-1} width={width} height={docH} />
+          <iframe ref={frameRef} src={PREVIEW_URL} title="This page, with a replay of the agents' sandbox rebuild drawn over it" tabIndex={-1} width={width} height={docH} />
         </div>
 
         <div className="bi-overlay-ui" style={{ opacity: 1 - Math.min(1, handoff * 3) }}>

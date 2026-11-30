@@ -12,8 +12,10 @@ export type BuildLog = {
 export type Provenance = {
   /** 'simulated' = placeholder data, 'recorded' = converted from a real agent run. */
   kind: 'simulated' | 'recorded'
-  /** Shown as the badge on the replay, e.g. "Replay of a real agent run rebuilding this page". */
+  /** Shown as the badge on the replay, e.g. "Replay of a real agent run that rebuilt a sandbox copy of this page". */
   label: string
+  /** The badge on narrow screens, e.g. "Real run, sandbox copy". */
+  shortLabel?: string
   recordedAt?: string
   /** Short note shown in the details panel (what is real, what is compressed). */
   note?: string
@@ -74,6 +76,11 @@ export type Run = {
   captions?: { t: number; text: string }[]
   tasks: Task[]
   scores: ScoreDef[]
+  /** Where the end scores come from, e.g. { label: "Real site, measured 30 Nov 2026 (abc1234)" }:
+   *  a measurement of the real site's code at that commit, not the agents' sandbox copy. */
+  scoresSource?: { label: string; measuredAt: string; commit: string; note?: string }
+  /** Caveat shown with the cost (what is measured, what is an estimate). */
+  costNote?: string
   events: BuildEvent[]
 }
 
@@ -104,5 +111,7 @@ export type BuildEvent =
   | { t: number; type: 'resolve'; id: string; agent: string; text?: string }
   | { t: number; type: 'flaw'; id: string; css: string; on: boolean }
   | { t: number; type: 'commit'; sha: string; agent: string; message: string }
-  | { t: number; type: 'meter'; tokensIn: number; tokensOut: number; costUsd: number; realMs: number }
+  /** Cumulative usage so far. tokensIn includes cache reads (cacheRead, mostly re-read context);
+   *  costOrchUsd is the orchestrator's share of costUsd (an estimate), the rest is measured. */
+  | { t: number; type: 'meter'; tokensIn: number; tokensOut: number; costUsd: number; realMs: number; cacheRead?: number; costOrchUsd?: number }
   | { t: number; type: 'scores' }

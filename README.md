@@ -1,6 +1,9 @@
 # Sai Kumar Anapuram — Portfolio
 
-Personal portfolio site. React 19 + TypeScript + Vite, plain CSS, no UI framework.
+Personal portfolio site. React 19 + TypeScript + Vite, plain CSS, no UI framework. On a first desktop
+visit an intro replays a real recorded run in which AI agents rebuilt a sandbox copy of this page
+(the copy was not merged; the construction is drawn over the real site).
+
 
 ## Run it
 
@@ -56,12 +59,15 @@ LinkedIn, WhatsApp, Slack or X.
 
 ## Build replay intro
 
-On the first visit in a browser session, a full-screen intro plays a ~20 s replay of
-agents building this page: an orchestrator plans, 7 section builders work in parallel,
-a style agent applies the tokens, and performance / accessibility / security reviewers
-check 1280, 768 and 375 px widths, leave comments and send work back. At the end the
-preview grows to fill the screen and hands off to the real page with no jump, then the
-overlay is removed.
+On the first visit in a browser session (not on phones), a full-screen intro plays a ~20 s replay
+of a real recorded run (7 min 42 s of work) in which agents rebuilt a **sandbox copy** of this
+page: an orchestrator plans, 7 section builders work in parallel, a style agent applies the
+tokens, and performance / accessibility / security reviewers check 1280, 768 and 375 px widths,
+leave comments and send work back. The copy was not merged: the construction is drawn over the
+real site (a same-origin copy of it), and at the end the preview grows to fill the screen and
+hands off to the real page with no jump, then the overlay is removed. The strip always shows
+"Real run, sandbox copy" and how much the run is sped up; the end scores are labelled as a
+measurement of the real site at a given commit, not as the reviewers' result.
 
 - From the first frame (main bundle, before the intro code loads) the top bar says who this is and
   what is playing ("Sai Kumar Anapuram · Senior Frontend Engineer (React, TypeScript)" / "Watch the
@@ -140,14 +146,28 @@ What a run captures lives in `recordings/<run>/` (today `recordings/v1-minimal/`
    `{"type":"run","agent":"orch","status":"end"}`.
 3. Usage and cost: `node recordings/v1-minimal/tools/usage.mjs <session.jsonl> <subagents-dir> <agent-map.json>`
    (the transcripts are under `~/.claude/projects/<project>/`; the map names each subagent id's role).
-4. Quality bar on the real page: `npm run build && npx vite preview --port 4173 &` then
-   `node recordings/v1-minimal/tools/audit-shipped.mjs`.
+4. Quality bar on the real site: commit the site, then `node recordings/v1-minimal/tools/audit-shipped.mjs`
+   (it refuses uncommitted site files, builds HEAD, serves it with `scripts/qa/serve-vercel.cjs`, i.e. the
+   `vercel.json` headers and Vercel-style compression, and runs Lighthouse, axe-core and a header check).
+   It stamps `audits/scores.json` with the commit, the time and a fingerprint of the site files
+   (`scripts/lib/site-hash.mjs`: `src/` except `build-log.json`, `public/`, `index.html`, `vercel.json`,
+   build config). **Any later change to the site needs a re-audit**: the converter refuses to write the
+   replay when the fingerprint does not match the tree it builds (`--draft` writes a local preview with
+   the scores labelled "NOT VERIFIED").
 
 **Converting.** `node scripts/capture-to-build-log.mjs` reads the capture and rewrites
 `src/intro/build-log.json` with the recorded run only. Real timings are mapped piecewise-linearly
-onto a fixed calm choreography (camera stops, ~19.2 s, shared with the dev generator), keeping the real order of commands, comments, fixes,
-resolves and commits; build windows are choreography. Chat lines that do not fit the one-line
-chatter (>= 900 ms apart) are dropped and listed in the run's provenance note. The script runs
+onto a fixed calm choreography (camera stops, ~19.2 s, shared with the dev generator); build
+windows are choreography. Task statuses are the recorded ones (no synthetic "done"). Each builder's
+chat line is shown just before its own commit; lines that do not fit the one-line chatter (>= 900 ms
+apart) are dropped and listed in the provenance note. The converter compares the replay order with
+the real timestamps and lists every pair it had to swap (events logged < 1 s apart count as
+simultaneous), plus the review comments, which are shown at their screen width rather than in posting
+order. The scaffold commit (before the run's start) is setup and not replayed. The cost is shown as
+the sub-agents' measured cost plus the orchestrator's estimated share, with cache reads separate.
+`recordings/v1-minimal/how-built.json` ("How I built this") may use `{{cost}}`, `{{cachePct}}`,
+`{{scoresSource}}` and `{{realTime}}`; its `_needsSaiConfirmation` list (not shown) names the
+sentences Sai still has to confirm. The script runs
 `checkMotion` on the run and refuses to write a log that breaks the motion rules. The roster,
 choreography and motion rules shared with `scripts/make-placeholder-log.mjs` live in
 `scripts/lib/placeholder.mjs`.

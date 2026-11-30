@@ -12,7 +12,7 @@ export function IntroWho() {
         <span className="bi-who__sep" aria-hidden="true"> · </span>
         <span className="bi-who__role">Senior Frontend Engineer (React, TypeScript)</span>
       </p>
-      <p className="bi-who__sub">Watch the AI agents I direct build this page</p>
+      <p className="bi-who__sub">Watch AI agents I direct rebuild this page in a sandbox (a replay of a real run)</p>
     </div>
   )
 }

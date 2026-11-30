@@ -86,7 +86,7 @@ function PortfolioPage() {
  *  (who this is, what is playing, Résumé and Skip) in the same place. */
 function IntroShell({ onSkip }: { onSkip: () => void }) {
   return (
-    <div className="bi-shell" role="dialog" aria-modal="true" aria-label="Intro: watch AI agents build this page">
+    <div className="bi-shell" role="dialog" aria-modal="true" aria-label="Intro: watch AI agents rebuild this page in a sandbox">
       <IntroTop onSkip={onSkip} autoFocus />
     </div>
   )

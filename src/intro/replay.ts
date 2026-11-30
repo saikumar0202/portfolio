@@ -44,7 +44,7 @@ export type ReplayState = {
   comments: (Ev<'comment'> & { resolved: Ev<'resolve'> | null })[]
   flaws: Ev<'flaw'>[]
   commits: Ev<'commit'>[]
-  meter: { tokensIn: number; tokensOut: number; costUsd: number; realMs: number }
+  meter: { tokensIn: number; tokensOut: number; costUsd: number; realMs: number; cacheRead: number | null; costOrchUsd: number | null }
   showScores: boolean
   done: boolean
 }
@@ -157,16 +157,24 @@ export function stateAt(run: Run, t: number): ReplayState {
     })
   }
 
-  let meter = { tokensIn: 0, tokensOut: 0, costUsd: 0, realMs: 0 }
+  // cacheRead / costOrchUsd are null when the run does not record them (then they are not shown).
+  type M = ReplayState['meter']
+  const pick = (e: Ev<'meter'>): M => ({ tokensIn: e.tokensIn, tokensOut: e.tokensOut, costUsd: e.costUsd, realMs: e.realMs, cacheRead: e.cacheRead ?? null, costOrchUsd: e.costOrchUsd ?? null })
+  let meter: M = { tokensIn: 0, tokensOut: 0, costUsd: 0, realMs: 0, cacheRead: null, costOrchUsd: null }
   if (meterPrev) {
-    meter = { tokensIn: meterPrev.tokensIn, tokensOut: meterPrev.tokensOut, costUsd: meterPrev.costUsd, realMs: meterPrev.realMs }
+    meter = pick(meterPrev)
     if (meterNext) {
       const k = clamp01((t - meterPrev.t) / (meterNext.t - meterPrev.t || 1))
+      const a = pick(meterPrev)
+      const b = pick(meterNext)
+      const mix = (x: number | null, y: number | null) => (x === null || y === null ? x : x + (y - x) * k)
       meter = {
-        tokensIn: meterPrev.tokensIn + (meterNext.tokensIn - meterPrev.tokensIn) * k,
-        tokensOut: meterPrev.tokensOut + (meterNext.tokensOut - meterPrev.tokensOut) * k,
-        costUsd: meterPrev.costUsd + (meterNext.costUsd - meterPrev.costUsd) * k,
-        realMs: meterPrev.realMs + (meterNext.realMs - meterPrev.realMs) * k,
+        tokensIn: a.tokensIn + (b.tokensIn - a.tokensIn) * k,
+        tokensOut: a.tokensOut + (b.tokensOut - a.tokensOut) * k,
+        costUsd: a.costUsd + (b.costUsd - a.costUsd) * k,
+        realMs: a.realMs + (b.realMs - a.realMs) * k,
+        cacheRead: mix(a.cacheRead, b.cacheRead),
+        costOrchUsd: mix(a.costOrchUsd, b.costOrchUsd),
       }
     }
   }

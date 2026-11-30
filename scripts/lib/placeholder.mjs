@@ -39,7 +39,7 @@ export function captionsFor(run) {
     const t = Math.min(fixT, end - CAPTION_GAP)
     if (t >= at.review + CAPTION_GAP) caps.push({ t, text: 'Fixing what the reviewers found, then checking again' })
   }
-  caps.push({ t: end, text: 'Done — this is the real site' })
+  caps.push({ t: end, text: 'Done: the agents’ copy passed review. The page you’re about to see is the real site.' })
   return caps.filter((c) => c.t !== undefined).map((c) => ({ t: Math.round(c.t), text: c.text }))
 }
 

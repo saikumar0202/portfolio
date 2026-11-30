@@ -492,7 +492,8 @@ a:hover { color: var(--accent); }
   .bi-who__name, .bi-who__role { display: block; overflow: hidden; text-overflow: ellipsis; }
   .bi-who__id { font-size: 15px; line-height: 20px; }
   .bi-who__role { font-size: 13px; line-height: 18px; color: var(--text-2); }
-  .bi-who__sub { font-size: 13px; line-height: 18px; }
+  /* The sentence may take two lines; the height is fixed so nothing below it moves. */
+  .bi-who p.bi-who__sub { font-size: 13px; line-height: 18px; height: 36px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 }
 /* Phones: the buttons on the first row, the three caption lines below them. */
 @media (max-width: 640px) {

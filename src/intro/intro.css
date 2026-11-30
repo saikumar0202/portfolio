@@ -111,7 +111,7 @@
 
 /* ---------- Strip: task chips, one line of chatter, tools ---------- */
 .bi-strip {
-  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto;
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto auto;
   column-gap: 16px; row-gap: 6px; padding: 12px 24px 14px;
 }
 .bi-chips { grid-column: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -134,7 +134,9 @@
 
 .bi-now { grid-column: 1; margin: 0; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; line-height: 20px; }
 .bi-now__text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
-.bi-now .bi-badge { flex: 0 1 auto; }
+.bi-prov { grid-column: 1; margin: 0; display: flex; align-items: center; gap: 10px; min-width: 0; height: 22px; font-size: 12.5px; color: var(--text-2); }
+.bi-prov .bi-badge { flex: 0 1 auto; }
+.bi-prov__time { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* The agents' own words: kept, but secondary to the plain caption above. */
 .bi-line { grid-column: 1; min-height: 20px; min-width: 0; }
 .bi-msg { height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; line-height: 20px; color: var(--muted); animation: bi-fade 0.4s ease both; }
@@ -144,11 +146,12 @@
 .bi-msg--review .bi-msg__text { color: #fca5a5; }
 .bi-msg--fix .bi-msg__text { color: #86efac; }
 
+.bi-scores__src { font-size: 12.5px; color: var(--muted); }
 .bi-scores { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; animation: bi-fade 0.5s ease both; }
 .bi-score { font-size: 13px; color: var(--text-2); }
 .bi-score b { font-size: 17px; color: var(--live); font-variant-numeric: tabular-nums; }
 
-.bi-tools { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: flex; gap: 6px; }
+.bi-tools { grid-column: 2; grid-row: 1 / span 4; align-self: center; display: flex; gap: 6px; }
 .bi-tools button, .bi-scrub button, .bi-phases button {
   font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); cursor: pointer;
   background: none; border: 1px solid var(--border-strong); border-radius: 9px; min-height: 44px; padding: 0 14px;
@@ -176,6 +179,8 @@
 .bi-meter > div { background: var(--surface-solid); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; }
 .bi-meter span { font-size: 11px; color: var(--muted); }
 .bi-meter b { font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.bi-meter__wide { grid-column: 1 / -1; }
+.bi-meter b small { font-family: var(--font-sans); font-size: 11.5px; font-weight: 500; color: var(--muted); }
 .bi-note { font-size: 12px; color: var(--subtle); }
 .bi-scrub { display: flex; align-items: center; gap: 8px; }
 .bi-scrub input { flex: 1; accent-color: var(--accent); min-height: 44px; }
@@ -193,15 +198,16 @@
 @media (max-width: 1279px) {
   .bi-badge__long { display: none; }
   .bi-badge__short { display: inline; }
+  /* Two fixed lines for the caption, so it is never cut off and the strip never resizes. */
+  .bi-now { line-height: 18px; height: 36px; }
+  .bi-now__text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 }
 
 /* ---------- Phones: same layout, tighter chrome ---------- */
 @media (max-width: 640px) {
   .bi-phase { display: none; }
   /* Two fixed lines for the caption, so the strip (and the preview above it) never resizes. */
-  .bi-now { font-size: 13px; line-height: 18px; gap: 8px; height: 36px; }
-  .bi-now .bi-badge { flex: none; }
-  .bi-now__text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .bi-now { font-size: 13px; gap: 8px; }
   .bi-badge__long { display: none; }
   .bi-badge__short { display: inline; }
   .bi-stage { margin: 0 10px; }
