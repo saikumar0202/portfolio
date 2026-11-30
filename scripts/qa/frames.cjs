@@ -43,17 +43,33 @@ fs.mkdirSync(out, { recursive: true })
     if (state === 'handoff') {
       handoffFrames++
       await p.waitForTimeout(30)
-      before = await p.screenshot()
-      // Same frame with infinite CSS animations reset in both documents (the hero's pulsing
-      // live dot runs on its own clock in the iframe and on the page, so its phase differs).
+      // Same frame with infinite CSS animations reset to their start in both documents.
       beforeStatic = await p.screenshot({ animations: 'disabled' })
+      // CSS animations run on real time, not the paused clock: freeze them in both
+      // documents for this capture and remember the page's phases, so the "after"
+      // capture (taken ~0.4 s later) is compared at the same phase. This measures the
+      // page's own sync (e.g. the live-dot pulse) rather than our capture gap.
+      await p.evaluate(() => {
+        const f = document.querySelector('.bi-window iframe')
+        for (const d of [document, f?.contentDocument]) d?.getAnimations().forEach((a) => a.pause())
+        // The real page's own animations (not the overlay's), in a stable order.
+        window.__qaPage = () => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.page'))
+        window.__qaPhases = window.__qaPage().map((a) => a.currentTime)
+      })
+      before = await p.screenshot()
+      await p.evaluate(() => {
+        const f = document.querySelector('.bi-window iframe')
+        for (const d of [document, f?.contentDocument]) d?.getAnimations().forEach((a) => a.play())
+      })
     }
     await p.clock.runFor(16)
   }
   await p.waitForTimeout(200)
   const removed = (await p.locator('.bi').count()) === 0
-  const after = await p.screenshot()
   const afterStatic = await p.screenshot({ animations: 'disabled' })
+  // Put the page's animations back at the phase they had in the last overlay frame.
+  await p.evaluate(() => window.__qaPage().forEach((a, i) => { a.pause(); a.currentTime = window.__qaPhases[i] ?? a.currentTime }))
+  const after = await p.screenshot()
   if (!before) throw new Error('never saw a handoff frame')
   fs.writeFileSync(`${out}/${tag}-handoff-before.png`, before)
   fs.writeFileSync(`${out}/${tag}-handoff-after.png`, after)

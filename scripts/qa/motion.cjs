@@ -30,7 +30,7 @@ function sample(sections) {
     const m = /translate\(([-\d.e]+)px, ([-\d.e]+)px\)/.exec(c.style.transform)
     // Also in page coords (camera removed), scaled back to screen px at the current zoom.
     const wx = +m[1] + win.left, wy = +m[2] + win.top
-    return { name: c.querySelector('.bi-cursor__label')?.textContent, x: +m[1], y: +m[2], px: (wx - fr.left) / sc, py: (wy - fr.top) / sc, sc, op: +getComputedStyle(c).opacity, off: c.classList.contains('is-off') }
+    return { name: c.querySelector('.bi-cursor__label')?.textContent, x: +m[1], y: +m[2], px: (wx - fr.left) / sc, py: (wy - fr.top) / sc, sc, op: +getComputedStyle(c).opacity, off: c.classList.contains('is-off') || (c.classList.contains('is-idle') && !!c.closest('.bi-window.is-done')), tr: getComputedStyle(c).transitionProperty + ' ' + getComputedStyle(c).transitionDuration }
   })
   const alpha = (c) => {
     if (!c || c === 'transparent') return 0
@@ -125,7 +125,7 @@ function sample(sections) {
     l.push({ t: s.t, ...c })
     byName.set(c.name, l)
   }
-  const report = { tag: `${vw}x${vh}-${brief}`, samples: samples.length, cursors: {}, maxMovingAtOnce: 0, movingOver3: [], teleports: [], reversals: [] }
+  const report = { tag: `${vw}x${vh}-${brief}`, samples: samples.length, cursors: {}, maxMovingAtOnce: 0, movingOver3: [], teleports: [], reversals: [], over1700: [], reappear: [] }
   const moving = new Map()
   for (const [name, l] of byName) {
     const speeds = []
@@ -136,9 +136,12 @@ function sample(sections) {
       // Agent motion only: page-space displacement at screen scale (camera pans excluded).
       const vx = ((c.px - a.px) * c.sc) / dt, vy = ((c.py - a.py) * c.sc) / dt
       const sp = Math.hypot(vx, vy)
-      const shown = c.op > 0.05 && !c.off
+      // Visibility by class: CSS opacity transitions run on real time, not on the paused clock.
+      const shown = !c.off
       if (shown) speeds.push(sp)
       if (shown && sp > 20) moving.set(c.t, [...(moving.get(c.t) ?? []), name])
+      if (shown && sp > 1750) report.over1700.push(`${name} @${c.t}ms ${Math.round(sp)} px/s`)
+      if (shown && !(a.off === false)) report.reappear.push(`${name} @${c.t}ms (transition: ${c.tr})`)
       if (shown && sp > 2000) report.teleports.push(`${name} @${c.t}ms ${Math.round(sp)} px/s window (${Math.round(a.x)},${Math.round(a.y)})→(${Math.round(c.x)},${Math.round(c.y)})`)
       if (prevV && sp > 100 && Math.hypot(prevV.vx, prevV.vy) > 100 && shown) {
         const cos = (vx * prevV.vx + vy * prevV.vy) / (sp * Math.hypot(prevV.vx, prevV.vy))
