@@ -1,0 +1,152 @@
+{
+ "375": {
+  "cls": 0,
+  "longtasks": [],
+  "lcp": {
+   "t": 100,
+   "el": "<p class=\"hero__intro\">Senior Frontend Engineer with 6.5+ years in React, Angula"
+  },
+  "imgs": [
+   {
+    "src": "/photo.jpg",
+    "loading": "eager",
+    "fetchpriority": null,
+    "w": "800",
+    "h": "1000",
+    "srcset": "",
+    "nat": [
+     560,
+     699
+    ],
+    "shown": [
+     277,
+     346
+    ]
+   }
+  ],
+  "fontsLoaded": 7,
+  "hscroll": false,
+  "resources": [
+   [
+    "family=DM+Mono:wght@400;500&display=swap",
+    1022,
+    40
+   ],
+   [
+    "localhost:4301/assets/index-bSODlJMG.css",
+    3405,
+    8
+   ],
+   [
+    "/localhost:4301/assets/index-DCq4VnEk.js",
+    73192,
+    13
+   ],
+   [
+    "http://localhost:4301/photo.jpg",
+    53668,
+    2
+   ]
+  ]
+ },
+ "768": {
+  "cls": 0.0016632486979166665,
+  "longtasks": [],
+  "lcp": {
+   "t": 112,
+   "el": "<img alt=\"Portrait of Sai Kumar Anapuram\" width=\"800\" height=\"1000\" loading=\"eag"
+  },
+  "imgs": [
+   {
+    "src": "/photo.jpg",
+    "loading": "eager",
+    "fetchpriority": null,
+    "w": "800",
+    "h": "1000",
+    "srcset": "",
+    "nat": [
+     560,
+     699
+    ],
+    "shown": [
+     410,
+     513
+    ]
+   }
+  ],
+  "fontsLoaded": 7,
+  "hscroll": false,
+  "resources": [
+   [
+    "family=DM+Mono:wght@400;500&display=swap",
+    1092,
+    46
+   ],
+   [
+    "localhost:4301/assets/index-bSODlJMG.css",
+    3405,
+    9
+   ],
+   [
+    "/localhost:4301/assets/index-DCq4VnEk.js",
+    73192,
+    17
+   ],
+   [
+    "http://localhost:4301/photo.jpg",
+    53668,
+    2
+   ]
+  ]
+ },
+ "1280": {
+  "cls": 0.0004247850206163194,
+  "longtasks": [],
+  "lcp": {
+   "t": 508,
+   "el": "<img alt=\"Portrait of Sai Kumar Anapuram\" width=\"800\" height=\"1000\" loading=\"eag"
+  },
+  "imgs": [
+   {
+    "src": "/photo.jpg",
+    "loading": "eager",
+    "fetchpriority": null,
+    "w": "800",
+    "h": "1000",
+    "srcset": "",
+    "nat": [
+     560,
+     699
+    ],
+    "shown": [
+     290,
+     363
+    ]
+   }
+  ],
+  "fontsLoaded": 7,
+  "hscroll": false,
+  "resources": [
+   [
+    "family=DM+Mono:wght@400;500&display=swap",
+    1022,
+    423
+   ],
+   [
+    "localhost:4301/assets/index-bSODlJMG.css",
+    3405,
+    14
+   ],
+   [
+    "/localhost:4301/assets/index-DCq4VnEk.js",
+    73192,
+    20
+   ],
+   [
+    "http://localhost:4301/photo.jpg",
+    53668,
+    2
+   ]
+  ]
+ }
+}

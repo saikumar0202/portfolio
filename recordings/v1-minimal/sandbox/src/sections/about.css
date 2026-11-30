@@ -1,0 +1,20 @@
+.about__body {
+  display: grid;
+  gap: 20px;
+  max-width: 68ch;
+}
+.about__lead {
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+  line-height: 1.6;
+  color: var(--text);
+}
+.about__text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+@media (min-width: 900px) {
+  .about__body { margin-left: 0; }
+}

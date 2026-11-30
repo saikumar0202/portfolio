@@ -87,7 +87,8 @@ overlay is removed.
 | Element-by-element construction (layers, plan, typing) and the design-tool overlay model | `src/intro/construct.ts`, `src/intro/layers.ts` |
 | Autoplay rules | `src/intro/shouldPlay.ts` |
 | First-frame Skip shell | `IntroShell` in `src/App.tsx`, `.bi-skip` in `src/styles.css` |
-| Placeholder data generator | `scripts/make-placeholder-log.mjs` |
+| Real-run converter (capture → replay data) | `scripts/capture-to-build-log.mjs`, capture in `recordings/v1-minimal/` |
+| Simulated data generator, shared choreography + motion rules | `scripts/make-placeholder-log.mjs`, `scripts/lib/placeholder.mjs` |
 
 `build-log.json` is a list of **chapters** (`v1-build` today). A later run, such as
 "v2: Ask about Sai", is appended as a new chapter without touching v1. Each chapter has
@@ -98,12 +99,57 @@ its agents, sections, briefs (Minimal / Bold), one **run** per brief, and the
 
 ### Re-recording the build
 
-The current data is **simulated placeholder data** (labelled "Simulated" in the UI).
-To regenerate it (this also checks the motion rules):
+The **Minimal** brief is a replay of a **real recorded agent run** (badge: "Replay of a real agent
+run rebuilding this page"). The **Bold** brief is still **simulated** placeholder data and is
+labelled "sim" / "Simulated" per run in the UI. The agents rebuild the page in a sandbox; the live
+site stays Sai's hand-written code in `src/components`.
 
-```bash
-node scripts/make-placeholder-log.mjs
-```
+What a run captures lives in `recordings/<run>/` (today `recordings/v1-minimal/`):
 
-The real-run recording (capturing agent logs and converting them with a script) is
-documented here once Phase 2 lands.
+| File | What |
+| --- | --- |
+| `plan.md` | The orchestrator's plan and shared contract (token names, shared classes, section owners) |
+| `events.jsonl` | Wall-clock event log written as the run happens: plan commands, task status changes, agent messages, review comments (severity / viewport / target), fixes, resolves, commits, decisions |
+| `sandbox/` + `sandbox.bundle`, `sandbox-git-log.txt` | The agents' rebuild (Vite + React + TS) and its git history with the real SHAs (`git clone sandbox.bundle` to inspect) |
+| `reviews/` | Each reviewer's findings per round (`*-r1.json`, `*-r2.json`) and raw tool output (Lighthouse, axe-core, Playwright, npm audit) |
+| `usage/` | Per-agent API usage, one row per API response, copied unchanged from the Claude Code transcripts, and `summary.json` with totals, cost and the price table |
+| `audits/` | The final quality bar, measured on the **real** page (not the sandbox): Lighthouse mobile/desktop, axe-core at 1280/768/375, security-header checklist, `scores.json` |
+| `replay-map.json`, `how-built.json` | Where each finding is pinned on the real page in the replay; the "How I built this" text |
+| `session-before.json`, `session-after.json` | Orchestrator session snapshots (`get_session`; it reports no `cost_usd`) |
+| `tools/` | `log.mjs` (append an event), `commit.sh` (commit in the sandbox and log it), `usage.mjs`, `audit-shipped.mjs` |
+
+**Recording a run.** From an orchestrator Claude Code session:
+
+1. Scaffold `sandbox/` (stub sections, copy `src/data/profile.ts` and the public assets), `git init` it,
+   screenshot the live sections into `ref/`, write `plan.md`, then
+   `node recordings/v1-minimal/tools/log.mjs '{"type":"run","agent":"orch","status":"start","brief":"minimal"}'`
+   and log the plan commands and task assignments.
+2. Start the builders and the style agent in parallel (subagents), then the three reviewers. Every
+   agent logs its own events with `tools/log.mjs` and commits with `tools/commit.sh` (which logs the
+   commit with its real SHA). Route findings back to their owners, let reviewers re-check, then log
+   `{"type":"run","agent":"orch","status":"end"}`.
+3. Usage and cost: `node recordings/v1-minimal/tools/usage.mjs <session.jsonl> <subagents-dir> <agent-map.json>`
+   (the transcripts are under `~/.claude/projects/<project>/`; the map names each subagent id's role).
+4. Quality bar on the real page: `npm run build && npx vite preview --port 4173 &` then
+   `node recordings/v1-minimal/tools/audit-shipped.mjs`.
+
+**Converting.** `node scripts/capture-to-build-log.mjs` reads the capture and rewrites
+`src/intro/build-log.json`: the Minimal run from the recording, the Bold run regenerated as
+simulated data. Real timings are mapped piecewise-linearly onto the same calm choreography as the
+simulated brief (same camera stops, ~19.2 s), keeping the real order of commands, comments, fixes,
+resolves and commits; build windows are choreography. Chat lines that do not fit the one-line
+chatter (>= 900 ms apart) are dropped and listed in the run's provenance note. The script runs
+`checkMotion` on both runs and refuses to write a log that breaks the motion rules. The roster,
+choreography and motion rules shared with `scripts/make-placeholder-log.mjs` live in
+`scripts/lib/placeholder.mjs`.
+
+**How cost is computed.** For every API response of every agent in the run (orchestrator included,
+from the run's start to end event): `input × input price + output × output price + cache writes ×
+(1.25× input for the 5-minute TTL, 2× for the 1-hour TTL) + cache reads × cache-read price`, using
+Anthropic's list prices recorded with their source in `usage/summary.json`. The replay's meter shows
+the cumulative real tokens (input incl. cache reads and writes, and output) and dollars at the real
+moment each replay frame stands for. The orchestrator's in-run share also includes work done while
+waiting on agents (preparing the converter); the cost of writing the converter after the run is not
+included in the run cost (it is in `orchestratorSessionTotal`).
+
+`node scripts/make-placeholder-log.mjs` still regenerates the fully simulated log (both briefs).

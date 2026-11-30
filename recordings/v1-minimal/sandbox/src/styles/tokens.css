@@ -1,0 +1,31 @@
+@import '@fontsource/plus-jakarta-sans/latin-400.css';
+@import '@fontsource/plus-jakarta-sans/latin-500.css';
+@import '@fontsource/plus-jakarta-sans/latin-700.css';
+@import '@fontsource/plus-jakarta-sans/latin-800.css';
+@import '@fontsource/dm-mono/latin-400.css';
+@import '@fontsource/dm-mono/latin-500.css';
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --surface: rgba(20, 23, 31, 0.6);
+  --surface-solid: #14171f;
+  --border: #1e222c;
+  --border-strong: #2a2f3b;
+  --divider: #1a1e27;
+  --text: #e6e8ee;
+  --text-2: #b4baca;
+  --muted: #9aa1b2;
+  --subtle: #7e8698;
+  --accent: #f5b544;
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --live: #34d399;
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --radius: 20px;
+  --radius-sm: 12px;
+  --max: 1120px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

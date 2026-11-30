@@ -59,6 +59,8 @@ export type ScoreDef = { id: string; label: string; value: number; max: number; 
 
 export type Run = {
   brief: string
+  /** Per-run provenance; overrides the chapter's (e.g. one brief recorded, another simulated). */
+  provenance?: Provenance
   durationMs: number
   /** Real wall-clock length of the run this replay compresses. */
   realMs: number

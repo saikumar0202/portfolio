@@ -1,0 +1,100 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider);
+}
+.header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+}
+.header__logo {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+.header__dot { color: var(--accent); }
+.header__nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.header__list {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.header__link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.95rem;
+  transition: color 0.15s var(--ease);
+}
+.header__link:hover { color: var(--text); }
+.header__link:focus-visible,
+.header__logo:focus-visible,
+.header__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+.header__toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+.header__bars,
+.header__bars::before,
+.header__bars::after {
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.header__bars { position: relative; }
+.header__bars::before,
+.header__bars::after { content: ''; position: absolute; left: 0; }
+.header__bars::before { top: -6px; }
+.header__bars::after { top: 6px; }
+.header__toggle[aria-expanded='true'] .header__bars { background: transparent; }
+.header__toggle[aria-expanded='true'] .header__bars::before { top: 0; transform: rotate(45deg); }
+.header__toggle[aria-expanded='true'] .header__bars::after { top: 0; transform: rotate(-45deg); }
+
+@media (max-width: 767px) {
+  .header__toggle { display: inline-flex; }
+  .header__nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 16px 24px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--divider);
+  }
+  .header__nav.is-open { display: flex; }
+  .header__list { flex-direction: column; gap: 0; }
+  .header__link { display: block; padding: 12px 0; font-size: 1.05rem; }
+  .header__resume { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header__link { transition: none; }
+}

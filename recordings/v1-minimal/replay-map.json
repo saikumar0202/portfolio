@@ -1,0 +1,16 @@
+{
+  "note": "Where each review comment is pinned in the replay. The replay preview is the real page, whose markup differs from the agents' sandbox rebuild, so each finding is pinned on the real element that plays the same role. Written by hand from reviews/*-r1.json.",
+  "comments": {
+    "sec-1": "#top .hero__name",
+    "perf-1": "#top .hero__name",
+    "perf-2": "#top .facts__photo",
+    "perf-3": "#top .hero__name"
+  },
+  "commentReasons": {
+    "sec-1": "finding is the Google Fonts <link> in <head> (invisible); pinned on the headline, the largest text set in that font",
+    "perf-1": "same <link>; render-blocking web font, pinned on the headline",
+    "perf-2": "sandbox .hero__photo img = real .facts__photo (the portrait in the facts card)",
+    "perf-3": "font faces; pinned on the headline"
+  },
+  "idle": { "perf": "#top .facts", "a11y": "#top .hero__intro", "sec": "#top .hero__name" }
+}

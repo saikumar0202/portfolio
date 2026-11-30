@@ -1,0 +1,5 @@
+[
+{"id":"perf-1","section":"style","sel":"head link[href*=\"fonts.googleapis.com\"]","severity":"medium","viewport":375,"text":"Google Fonts CSS is render-blocking: LH est. 600ms savings (FCP 1.7s mobile). Load async (media=print swap) or self-host woff2 + preload.","evidence":"reviews/perf-raw/lh-mobile-375.json render-blocking-insight: fonts css wastedMs 785, app css 152; desktop est 430ms"},
+{"id":"perf-2","section":"hero","sel":".hero__photo img","severity":"low","viewport":1280,"text":"photo.jpg 53KB (560x699) shown at 290x363; LH est 36-39KiB wasted. Serve ~320/640w srcset/WebP; add fetchpriority=high (LCP at 768/1280).","evidence":"lh-desktop-1280.json image-delivery-insight wastedBytes 38966; playwright.json: no srcset, fetchpriority null, LCP element is the img at 768/1280"},
+{"id":"perf-3","section":"style","sel":"head link[href*=\"fonts.googleapis.com\"]","severity":"low","viewport":768,"text":"Requests 7 font faces (Jakarta 400-800 + Mono 400/500); trim unused weights to cut font transfer and swap flicker.","evidence":"playwright.json fontsLoaded=7 at all widths; index.html font URL"}
+]

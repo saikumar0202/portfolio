@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import logJson from './build-log.json'
 import { Preview } from './Preview'
 import { formatDuration, formatTokens, stateAt, type ReplayState } from './replay'
-import type { Agent, BuildLog, Chapter, Run, TaskStatus } from './types'
+import type { Agent, BuildLog, Provenance, Run, TaskStatus } from './types'
 import './intro.css'
 
 const log = logJson as unknown as BuildLog
@@ -133,7 +133,9 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
   }, [finished, pop, reducedMotion, onClose])
 
   const state = stateAt(run, t)
-  const simulated = chapter.provenance.kind === 'simulated'
+  const provenance = run.provenance ?? chapter.provenance
+  const simulated = provenance.kind === 'simulated'
+  const isSim = (id: string) => ((chapter.runs.find((r) => r.brief === id) ?? run).provenance ?? chapter.provenance).kind === 'simulated'
 
   const chooseBrief = (id: string) => {
     if (id === brief) return
@@ -177,15 +179,16 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       <header className="bi-top">
         <div className="bi-top__title">
           <span className="bi-phase">{state.done ? 'Built' : state.phase}</span>
-          <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={chapter.provenance.note}>
-            <span className="bi-badge__long">{chapter.provenance.label}</span>
+          <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={provenance.note}>
+            <span className="bi-badge__long">{provenance.label}</span>
             <span className="bi-badge__short">{simulated ? 'Simulated' : 'Real run'}</span>
           </span>
         </div>
         <div className="bi-brief" role="group" aria-label="Brief">
           {chapter.briefs.map((b) => (
-            <button key={b.id} type="button" aria-pressed={brief === b.id} title={b.summary} onClick={() => chooseBrief(b.id)}>
+            <button key={b.id} type="button" aria-pressed={brief === b.id} title={`${b.summary} ${isSim(b.id) ? '(simulated data)' : '(real recorded run)'}`} onClick={() => chooseBrief(b.id)}>
               {b.label}
+              <span className="bi-brief__kind">{isSim(b.id) ? 'sim' : 'real'}</span>
             </button>
           ))}
         </div>
@@ -223,7 +226,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
           <div className="bi-pop" role="region" aria-label={pop === 'details' ? 'Build details' : chapter.howBuilt.title}>
             <button type="button" className="bi-pop__close" onClick={() => setPop(null)} aria-label="Close panel">✕</button>
             {pop === 'details' ? (
-              <Details chapter={chapter} run={run} state={state} simulated={simulated} playing={playing} togglePlay={togglePlay} seek={seek} />
+              <Details provenance={provenance} run={run} state={state} simulated={simulated} playing={playing} togglePlay={togglePlay} seek={seek} />
             ) : (
               <div className="bi-how">
                 <h2>{chapter.howBuilt.title}</h2>
@@ -240,7 +243,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
       </footer>
 
       <p className="bi-sr" aria-live="polite">
-        {state.done ? `Build complete. ${run.scores.map((s) => `${s.label} ${s.value}`).join(', ')}.` : `${state.phase} phase`}
+        {state.done ? `Build complete. ${run.scores.map((s) => `${s.label} ${s.value}${s.max !== 100 ? ` of ${s.max}` : ''}`).join(', ')}.` : `${state.phase} phase`}
       </p>
     </div>
   )
@@ -263,8 +266,8 @@ function Scores({ run, simulated }: { run: Run; simulated: boolean }) {
   return (
     <div className="bi-scores" aria-label="Review scores">
       {run.scores.map((s) => (
-        <span key={s.id} className="bi-score">
-          <b>{s.value}</b> {s.label}
+        <span key={s.id} className="bi-score" title={s.detail}>
+          <b>{s.value}{s.max !== 100 ? `/${s.max}` : ''}</b> {s.label}
         </span>
       ))}
       {simulated && <span className="bi-sim">Simulated</span>}
@@ -273,7 +276,7 @@ function Scores({ run, simulated }: { run: Run; simulated: boolean }) {
 }
 
 type DetailsProps = {
-  chapter: Chapter
+  provenance: Provenance
   run: Run
   state: ReplayState
   simulated: boolean
@@ -282,7 +285,7 @@ type DetailsProps = {
   seek: (ms: number) => void
 }
 
-function Details({ chapter, run, state, simulated, playing, togglePlay, seek }: DetailsProps) {
+function Details({ provenance, run, state, simulated, playing, togglePlay, seek }: DetailsProps) {
   const m = state.meter
   return (
     <div className="bi-details">
@@ -295,7 +298,7 @@ function Details({ chapter, run, state, simulated, playing, togglePlay, seek }: 
       </div>
       <p className="bi-note">
         {formatDuration(run.realMs)} of agent work replayed in {formatDuration(run.durationMs)}.
-        {chapter.provenance.note ? ` ${chapter.provenance.note}` : ''}
+        {provenance.note ? ` ${provenance.note}` : ''}
       </p>
 
       <div className="bi-scrub">
@@ -324,6 +327,14 @@ function Details({ chapter, run, state, simulated, playing, togglePlay, seek }: 
           <span key={s.label}><span aria-hidden="true">{s.glyph}</span> {s.label}</span>
         ))}
       </p>
+
+      <h3>Scores{simulated ? '' : ' (measured on the real page)'}</h3>
+      <ul className="bi-score-list">
+        {run.scores.map((s) => (
+          <li key={s.id}><b>{s.label} {s.value}{s.max !== 100 ? `/${s.max}` : ''}</b>{s.detail ? ` — ${s.detail}` : ''}</li>
+        ))}
+      </ul>
+      {run.model && <p className="bi-note">Models: {run.model}</p>}
 
       <h3>Commits</h3>
       <ol className="bi-commits">

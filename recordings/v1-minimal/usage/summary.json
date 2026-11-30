@@ -1,0 +1,236 @@
+{
+  "prices": {
+    "claude-opus-5-5": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite5m": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    },
+    "claude-sonnet-5-5": {
+      "input": 2,
+      "output": 10,
+      "cacheWrite5m": 2.5,
+      "cacheWrite1h": 4,
+      "cacheRead": 0.1
+    },
+    "claude-haiku-5-5": {
+      "input": 0.1,
+      "output": 0.5,
+      "cacheWrite5m": 0.125,
+      "cacheWrite1h": 0.2,
+      "cacheRead": 0.01
+    }
+  },
+  "priceSource": "Anthropic first-party list prices from the claude-api skill bundled with Claude Code 2.1.332 (models table cached 2026-11-03; cache write = 1.25x input for 5-min TTL, 2x for 1-h TTL; cache read $0.20/MTok Opus 5.5, $0.10/MTok Sonnet 5.5). Prices in USD per million tokens.",
+  "method": "Sum over every API response of usage x list price (input, output, cache writes by TTL, cache reads). Usage copied unchanged from message.usage in the Claude Code transcripts; rows de-duplicated by message id.",
+  "run": {
+    "start": "2026-11-30T19:57:37.150Z",
+    "end": "2026-11-30T20:05:19.440Z",
+    "wallMs": 462290,
+    "inputTokens": 215,
+    "outputTokens": 94987,
+    "cacheWrite5mTokens": 800998,
+    "cacheWrite1hTokens": 93764,
+    "cacheReadTokens": 12299705,
+    "costUsd": 6.1184
+  },
+  "perAgent": {
+    "projects": {
+      "responses": 3,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 6,
+      "outputTokens": 2905,
+      "cacheWrite5mTokens": 85203,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 157665,
+      "costUsd": 0.2578,
+      "firstTs": "2026-11-30T19:58:48.274Z",
+      "lastTs": "2026-11-30T19:59:05.543Z",
+      "activeMs": 17269
+    },
+    "sec": {
+      "responses": 11,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 24,
+      "outputTokens": 6265,
+      "cacheWrite5mTokens": 38781,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 894710,
+      "costUsd": 0.2491,
+      "firstTs": "2026-11-30T20:00:09.364Z",
+      "lastTs": "2026-11-30T20:03:19.085Z",
+      "activeMs": 189721
+    },
+    "about": {
+      "responses": 3,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 6,
+      "outputTokens": 1310,
+      "cacheWrite5mTokens": 81903,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 155915,
+      "costUsd": 0.2335,
+      "firstTs": "2026-11-30T19:58:48.392Z",
+      "lastTs": "2026-11-30T19:58:56.735Z",
+      "activeMs": 8343
+    },
+    "perf": {
+      "responses": 13,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 28,
+      "outputTokens": 9218,
+      "cacheWrite5mTokens": 49022,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 1124370,
+      "costUsd": 0.3272,
+      "firstTs": "2026-11-30T20:00:08.872Z",
+      "lastTs": "2026-11-30T20:04:04.648Z",
+      "activeMs": 235776
+    },
+    "a11y": {
+      "responses": 11,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 26,
+      "outputTokens": 6050,
+      "cacheWrite5mTokens": 36003,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 873860,
+      "costUsd": 0.2379,
+      "firstTs": "2026-11-30T20:00:08.891Z",
+      "lastTs": "2026-11-30T20:03:12.923Z",
+      "activeMs": 184032
+    },
+    "style": {
+      "responses": 11,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 24,
+      "outputTokens": 5399,
+      "cacheWrite5mTokens": 89334,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 837778,
+      "costUsd": 0.3612,
+      "firstTs": "2026-11-30T19:58:47.869Z",
+      "lastTs": "2026-11-30T20:02:27.122Z",
+      "activeMs": 219253
+    },
+    "contact": {
+      "responses": 3,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 6,
+      "outputTokens": 2331,
+      "cacheWrite5mTokens": 84270,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 157548,
+      "costUsd": 0.2498,
+      "firstTs": "2026-11-30T19:58:48.268Z",
+      "lastTs": "2026-11-30T19:59:01.019Z",
+      "activeMs": 12751
+    },
+    "skills": {
+      "responses": 3,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 6,
+      "outputTokens": 1293,
+      "cacheWrite5mTokens": 80608,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 154544,
+      "costUsd": 0.2299,
+      "firstTs": "2026-11-30T19:58:48.059Z",
+      "lastTs": "2026-11-30T19:58:55.985Z",
+      "activeMs": 7926
+    },
+    "hero": {
+      "responses": 9,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 20,
+      "outputTokens": 5698,
+      "cacheWrite5mTokens": 89761,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 682807,
+      "costUsd": 0.3497,
+      "firstTs": "2026-11-30T19:58:48.340Z",
+      "lastTs": "2026-11-30T20:02:17.893Z",
+      "activeMs": 209553
+    },
+    "nav": {
+      "responses": 4,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 8,
+      "outputTokens": 2932,
+      "cacheWrite5mTokens": 82548,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 235402,
+      "costUsd": 0.2592,
+      "firstTs": "2026-11-30T19:58:48.721Z",
+      "lastTs": "2026-11-30T19:59:05.911Z",
+      "activeMs": 17190
+    },
+    "experience": {
+      "responses": 3,
+      "models": [
+        "claude-sonnet-5-5"
+      ],
+      "inputTokens": 6,
+      "outputTokens": 1719,
+      "cacheWrite5mTokens": 83565,
+      "cacheWrite1hTokens": 0,
+      "cacheReadTokens": 157124,
+      "costUsd": 0.2418,
+      "firstTs": "2026-11-30T19:58:48.265Z",
+      "lastTs": "2026-11-30T19:58:58.657Z",
+      "activeMs": 10392
+    },
+    "orch": {
+      "responses": 29,
+      "models": [
+        "claude-opus-5-5"
+      ],
+      "inputTokens": 55,
+      "outputTokens": 49867,
+      "cacheWrite5mTokens": 0,
+      "cacheWrite1hTokens": 93764,
+      "cacheReadTokens": 6867982,
+      "costUsd": 3.1213,
+      "firstTs": "2026-11-30T19:57:56.662Z",
+      "lastTs": "2026-11-30T20:05:18.991Z",
+      "activeMs": 442329
+    }
+  },
+  "orchestratorSessionTotal": {
+    "note": "This (orchestrator) session from its first to its last API response, run + set-up + converter/QA work so far. get_session reports no cost_usd for this session.",
+    "responses": 83,
+    "models": [
+      "claude-opus-5-5"
+    ],
+    "inputTokens": 158,
+    "outputTokens": 93518,
+    "cacheWrite5mTokens": 0,
+    "cacheWrite1hTokens": 284742,
+    "cacheReadTokens": 21311063,
+    "costUsd": 8.4111,
+    "firstTs": "2026-11-30T19:55:20.697Z",
+    "lastTs": "2026-11-30T20:16:46.319Z",
+    "activeMs": 1285622
+  }
+}

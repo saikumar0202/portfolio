@@ -31,6 +31,7 @@
   background: none; border: 0; border-radius: 9px; padding: 0 14px; min-height: 36px; cursor: pointer;
 }
 .bi-brief button[aria-pressed='true'] { background: var(--surface-solid); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.bi-brief__kind { margin-left: 6px; font-family: var(--font-mono); font-size: 10px; opacity: .75; text-transform: uppercase; letter-spacing: .04em; }
 
 /* ---------- Preview ---------- */
 .bi-stage { flex: 1 1 auto; min-height: 0; margin: 0 24px; }
@@ -191,6 +192,8 @@
 .bi-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); }
 .bi-commits { list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 3px; }
 .bi-commits code { font-family: var(--font-mono); color: var(--accent); }
+.bi-score-list { list-style: none; margin: 0 0 6px; padding: 0; font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 4px; }
+.bi-score-list b { color: var(--text); font-weight: 600; }
 .bi-empty { color: var(--subtle); }
 
 .bi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

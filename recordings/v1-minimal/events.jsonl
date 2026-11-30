@@ -1,0 +1,98 @@
+{"ts":"2026-11-30T19:57:37.150Z","type":"run","agent":"orch","status":"start","brief":"minimal","orchestratorModel":"claude-opus-5-5"}
+{"ts":"2026-11-30T19:57:37.177Z","type":"say","agent":"orch","to":"all","kind":"command","text":"/brief minimal — content first, quiet motion, fast first paint · /split 7 sections → 7 builders + style in parallel"}
+{"ts":"2026-11-30T19:57:37.208Z","type":"task","agent":"orch","task":"build-nav","assignee":"nav","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.235Z","type":"task","agent":"orch","task":"build-hero","assignee":"hero","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.266Z","type":"task","agent":"orch","task":"build-about","assignee":"about","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.291Z","type":"task","agent":"orch","task":"build-experience","assignee":"experience","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.315Z","type":"task","agent":"orch","task":"build-projects","assignee":"projects","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.338Z","type":"task","agent":"orch","task":"build-skills","assignee":"skills","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.363Z","type":"task","agent":"orch","task":"build-contact","assignee":"contact","status":"assigned"}
+{"ts":"2026-11-30T19:57:37.385Z","type":"task","agent":"orch","task":"style-tokens","assignee":"style","status":"assigned"}
+{"ts":"2026-11-30T19:57:56.859Z","type":"commit","agent":"orch","task":"plan","sha":"0c7bb33","message":"chore: scaffold sandbox app (Vite + React + TS), section stubs, profile content"}
+{"ts":"2026-11-30T19:58:48.215Z","type":"task","agent":"skills","task":"build-skills","status":"building"}
+{"ts":"2026-11-30T19:58:48.414Z","type":"task","agent":"contact","task":"build-contact","status":"building"}
+{"ts":"2026-11-30T19:58:48.440Z","type":"task","agent":"hero","task":"build-hero","status":"building"}
+{"ts":"2026-11-30T19:58:48.450Z","type":"task","agent":"experience","task":"build-experience","status":"building"}
+{"ts":"2026-11-30T19:58:48.458Z","type":"task","agent":"style","task":"style-tokens","status":"building"}
+{"ts":"2026-11-30T19:58:48.466Z","type":"task","agent":"about","task":"build-about","status":"building"}
+{"ts":"2026-11-30T19:58:48.892Z","type":"task","agent":"projects","task":"build-projects","status":"building"}
+{"ts":"2026-11-30T19:58:48.895Z","type":"task","agent":"nav","task":"build-nav","status":"building"}
+{"ts":"2026-11-30T19:58:54.333Z","type":"commit","agent":"skills","task":"build-skills","sha":"db32bda","message":"feat(skills): skills section with 4 grouped tag cards"}
+{"ts":"2026-11-30T19:58:54.364Z","type":"task","agent":"skills","task":"build-skills","status":"review"}
+{"ts":"2026-11-30T19:58:54.576Z","type":"say","agent":"about","to":"orch","kind":"chat","text":"About done: lead paragraph + body, reading-width column."}
+{"ts":"2026-11-30T19:58:54.692Z","type":"commit","agent":"about","task":"build-about","sha":"cfc5d16","message":"feat(about): about section with lead and body copy"}
+{"ts":"2026-11-30T19:58:54.718Z","type":"task","agent":"about","task":"build-about","status":"review"}
+{"ts":"2026-11-30T19:58:56.349Z","type":"say","agent":"experience","to":"orch","kind":"chat","text":"Timeline built from profile data; type-check clean."}
+{"ts":"2026-11-30T19:58:56.473Z","type":"commit","agent":"experience","task":"build-experience","sha":"8c8f845","message":"feat(experience): timeline section"}
+{"ts":"2026-11-30T19:58:56.500Z","type":"task","agent":"experience","task":"build-experience","status":"review"}
+{"ts":"2026-11-30T19:58:57.537Z","type":"say","agent":"contact","to":"orch","kind":"chat","text":"Contact + footer built; type-checks, committing."}
+{"ts":"2026-11-30T19:58:57.659Z","type":"commit","agent":"contact","task":"build-contact","sha":"863e677","message":"feat(contact): contact section and footer"}
+{"ts":"2026-11-30T19:58:57.687Z","type":"task","agent":"contact","task":"build-contact","status":"review"}
+{"ts":"2026-11-30T19:59:02.420Z","type":"say","agent":"nav","to":"orch","kind":"chat","text":"Sticky header with CSS-only mobile menu toggle is in; type-checking."}
+{"ts":"2026-11-30T19:59:02.550Z","type":"commit","agent":"nav","task":"build-nav","sha":"4ba10ec","message":"feat(nav): sticky header with mobile menu"}
+{"ts":"2026-11-30T19:59:02.577Z","type":"task","agent":"nav","task":"build-nav","status":"review"}
+{"ts":"2026-11-30T19:59:02.687Z","type":"say","agent":"projects","to":"orch","kind":"chat","text":"Projects section built: 2 featured cards plus 4 work cards."}
+{"ts":"2026-11-30T19:59:02.815Z","type":"commit","agent":"projects","task":"build-projects","sha":"1e67e5a","message":"feat(projects): featured + work cards"}
+{"ts":"2026-11-30T19:59:02.838Z","type":"task","agent":"projects","task":"build-projects","status":"review"}
+{"ts":"2026-11-30T19:59:05.556Z","type":"say","agent":"style","to":"all","kind":"chat","text":"Tokens and base primitives are in; .section is rhythm only, wrap content in .container."}
+{"ts":"2026-11-30T19:59:05.682Z","type":"commit","agent":"style","task":"style-tokens","sha":"8eb8b0c","message":"style: design tokens, base primitives, font loading"}
+{"ts":"2026-11-30T19:59:05.716Z","type":"task","agent":"style","task":"style-tokens","status":"review"}
+{"ts":"2026-11-30T19:59:13.958Z","type":"say","agent":"hero","to":"orch","kind":"chat","text":"Hero + facts card done; type-checks, committing."}
+{"ts":"2026-11-30T19:59:14.071Z","type":"commit","agent":"hero","task":"build-hero","sha":"1686693","message":"feat(hero): hero section with facts card"}
+{"ts":"2026-11-30T19:59:14.099Z","type":"task","agent":"hero","task":"build-hero","status":"review"}
+{"ts":"2026-11-30T19:59:36.179Z","type":"say","agent":"orch","to":"all","kind":"command","text":"All 8 pieces in. Assembled build passes tsc + vite build (11.5 kB CSS, 73.7 kB JS gz)."}
+{"ts":"2026-11-30T19:59:36.209Z","type":"note","agent":"orch","text":"Projects builder reported ref/projects-1280.png was blank: the live page reveals sections on scroll, so the reference capture missed it. Builder worked from plan + data."}
+{"ts":"2026-11-30T19:59:36.239Z","type":"say","agent":"orch","to":"all","kind":"command","text":"/review perf → a11y → security @ 1280 · 768 · 375 on the assembled page"}
+{"ts":"2026-11-30T19:59:36.265Z","type":"task","agent":"orch","task":"review-perf","assignee":"perf","status":"assigned"}
+{"ts":"2026-11-30T19:59:36.289Z","type":"task","agent":"orch","task":"review-a11y","assignee":"a11y","status":"assigned"}
+{"ts":"2026-11-30T19:59:36.314Z","type":"task","agent":"orch","task":"review-sec","assignee":"sec","status":"assigned"}
+{"ts":"2026-11-30T20:00:09.612Z","type":"task","agent":"perf","task":"review-perf","status":"building"}
+{"ts":"2026-11-30T20:00:09.661Z","type":"task","agent":"a11y","task":"review-a11y","status":"building"}
+{"ts":"2026-11-30T20:00:10.187Z","type":"task","agent":"sec","task":"review-sec","status":"building"}
+{"ts":"2026-11-30T20:00:53.744Z","type":"say","agent":"a11y","to":"orch","kind":"review","text":"axe wcag2a/aa/21aa/22aa: 0 violations at 1280/768/375; no overflow, one h1, skip link + focus ring OK, mobile menu keyboard/Escape OK. No comments."}
+{"ts":"2026-11-30T20:00:53.769Z","type":"task","agent":"a11y","task":"review-a11y","status":"review"}
+{"ts":"2026-11-30T20:00:53.970Z","type":"comment","agent":"sec","id":"sec-1","section":"style","sel":"head link[href*=fonts.googleapis.com]","severity":"low","viewport":1280,"text":"Google Fonts sends visitor IPs to 3rd party and blocks CSS; self-host woff2 (fontsource) to drop 2 origins and allow strict CSP."}
+{"ts":"2026-11-30T20:00:53.997Z","type":"say","agent":"sec","to":"orch","kind":"review","text":"Security: clean. All _blank links have noopener noreferrer, no innerHTML/inline JS, 0 audit vulns; only finding is Google Fonts third-party (low)."}
+{"ts":"2026-11-30T20:00:54.021Z","type":"task","agent":"sec","task":"review-sec","status":"review"}
+{"ts":"2026-11-30T20:01:37.962Z","type":"comment","agent":"perf","id":"perf-1","section":"style","sel":"head link[href*=\"fonts.googleapis.com\"]","severity":"medium","viewport":375,"text":"Google Fonts CSS is render-blocking: LH est. 600ms savings (FCP 1.7s mobile). Load async (media=print swap) or self-host woff2 + preload."}
+{"ts":"2026-11-30T20:01:37.988Z","type":"comment","agent":"perf","id":"perf-2","section":"hero","sel":".hero__photo img","severity":"low","viewport":1280,"text":"photo.jpg 53KB (560x699) shown at 290x363; LH est 36-39KiB wasted. Serve ~320/640w srcset/WebP; add fetchpriority=high (LCP at 768/1280)."}
+{"ts":"2026-11-30T20:01:38.016Z","type":"comment","agent":"perf","id":"perf-3","section":"style","sel":"head link[href*=\"fonts.googleapis.com\"]","severity":"low","viewport":768,"text":"Requests 7 font faces (Jakarta 400-800 + Mono 400/500); trim unused weights to cut font transfer and swap flicker."}
+{"ts":"2026-11-30T20:01:38.044Z","type":"say","agent":"perf","to":"orch","kind":"review","text":"Lighthouse perf 99 mobile (FCP 1.7s, LCP 2.0s, TBT 0, CLS 0.012) / 99 desktop (LCP 0.7s); 3 findings: render-blocking Google Fonts CSS (~600ms), oversized hero photo (~37KiB), 7 font faces."}
+{"ts":"2026-11-30T20:01:38.076Z","type":"task","agent":"perf","task":"review-perf","status":"review"}
+{"ts":"2026-11-30T20:02:03.629Z","type":"say","agent":"orch","to":"all","kind":"command","text":"Round 1: a11y 0 issues · sec 1 low · perf 1 medium + 2 low. Fonts (perf-1, perf-3, sec-1) → style; photo (perf-2) → hero."}
+{"ts":"2026-11-30T20:02:03.651Z","type":"task","agent":"orch","task":"style-tokens","status":"rework"}
+{"ts":"2026-11-30T20:02:03.673Z","type":"task","agent":"orch","task":"build-hero","status":"rework"}
+{"ts":"2026-11-30T20:02:03.696Z","type":"task","agent":"orch","task":"build-nav","status":"done"}
+{"ts":"2026-11-30T20:02:03.718Z","type":"task","agent":"orch","task":"build-about","status":"done"}
+{"ts":"2026-11-30T20:02:03.739Z","type":"task","agent":"orch","task":"build-experience","status":"done"}
+{"ts":"2026-11-30T20:02:03.761Z","type":"task","agent":"orch","task":"build-projects","status":"done"}
+{"ts":"2026-11-30T20:02:03.785Z","type":"task","agent":"orch","task":"build-skills","status":"done"}
+{"ts":"2026-11-30T20:02:03.805Z","type":"task","agent":"orch","task":"build-contact","status":"done"}
+{"ts":"2026-11-30T20:02:03.826Z","type":"decision","agent":"orch","text":"Allow @fontsource/plus-jakarta-sans + @fontsource/dm-mono (bundled, self-hosted woff2) as an exception to no-new-deps: one change fixes perf-1, perf-3 and sec-1."}
+{"ts":"2026-11-30T20:02:06.287Z","type":"task","agent":"hero","task":"build-hero","status":"building"}
+{"ts":"2026-11-30T20:02:09.703Z","type":"task","agent":"style","task":"style-tokens","status":"building"}
+{"ts":"2026-11-30T20:02:14.621Z","type":"say","agent":"hero","to":"perf","kind":"fix","text":"Hero photo now WebP srcset 320w/560w (11 KB at 1x), fetchpriority=high"}
+{"ts":"2026-11-30T20:02:14.644Z","type":"fix","agent":"hero","comment":"perf-2","text":"Responsive WebP srcset + fetchPriority high on hero photo"}
+{"ts":"2026-11-30T20:02:14.761Z","type":"commit","agent":"hero","task":"build-hero","sha":"7059ba9","message":"perf(hero): responsive webp srcset and fetchpriority for hero photo"}
+{"ts":"2026-11-30T20:02:14.784Z","type":"task","agent":"hero","task":"build-hero","status":"review"}
+{"ts":"2026-11-30T20:02:23.719Z","type":"say","agent":"style","to":"perf","kind":"fix","text":"Self-hosted fonts via fontsource, 6 latin faces, no Google links"}
+{"ts":"2026-11-30T20:02:23.745Z","type":"fix","agent":"style","comment":"perf-1","text":"Fonts now bundled CSS; no render-blocking third-party stylesheet"}
+{"ts":"2026-11-30T20:02:23.766Z","type":"fix","agent":"style","comment":"perf-3","text":"Trimmed 7 faces to 6 latin-only (Jakarta 400/500/700/800, Mono 400/500)"}
+{"ts":"2026-11-30T20:02:23.789Z","type":"fix","agent":"style","comment":"sec-1","text":"Removed Google Fonts origins; fonts served same-origin, CSP-friendly"}
+{"ts":"2026-11-30T20:02:23.906Z","type":"commit","agent":"style","task":"style-tokens","sha":"9e9ea32","message":"perf(style): self-host fonts via fontsource, latin subset, trimmed weights"}
+{"ts":"2026-11-30T20:02:23.930Z","type":"task","agent":"style","task":"style-tokens","status":"review"}
+{"ts":"2026-11-30T20:02:54.378Z","type":"say","agent":"orch","to":"all","kind":"command","text":"Fixes in (9e9ea32 fonts, 7059ba9 photo). /recheck perf · a11y · security"}
+{"ts":"2026-11-30T20:03:09.267Z","type":"say","agent":"a11y","to":"orch","kind":"review","text":"Re-check after fonts+picture: axe 0 violations at 1280/768/375, no overflow, one h1, focus ring + menu Escape OK. No new issues."}
+{"ts":"2026-11-30T20:03:09.289Z","type":"task","agent":"a11y","task":"review-a11y","status":"done"}
+{"ts":"2026-11-30T20:03:11.908Z","type":"resolve","agent":"sec","comment":"sec-1","text":"Re-checked: only same-origin requests at 3 widths; fonts self-hosted, no Google origins"}
+{"ts":"2026-11-30T20:03:11.935Z","type":"say","agent":"sec","to":"orch","kind":"review","text":"Re-check clean: same-origin only, 0 errors, rels intact, audit 0 vulns; sec-1 resolved."}
+{"ts":"2026-11-30T20:03:11.959Z","type":"task","agent":"sec","task":"review-sec","status":"done"}
+{"ts":"2026-11-30T20:03:57.548Z","type":"resolve","agent":"perf","comment":"perf-1","text":"re-checked: Google Fonts link gone; only own 3.7KB CSS blocks. Mobile FCP 2.0s (was 1.7)"}
+{"ts":"2026-11-30T20:03:57.572Z","type":"resolve","agent":"perf","comment":"perf-2","text":"re-checked: WebP 11KB@320 / 27KB@560 (was 53KB), fetchpriority=high, LCP 0.5s desktop"}
+{"ts":"2026-11-30T20:03:57.599Z","type":"resolve","agent":"perf","comment":"perf-3","text":"re-checked: 6 font faces loaded (was 7), all same-origin woff2, 12-15KB each"}
+{"ts":"2026-11-30T20:03:57.625Z","type":"say","agent":"perf","to":"orch","kind":"review","text":"Re-check: desktop 99->100 (LCP 0.5s), mobile 99->97 (FCP 2.0s vs 1.7s, LCP 2.1s, CLS 0.012); Google Fonts block gone, photo 53->11/27KB, 6 fonts. All 3 resolved."}
+{"ts":"2026-11-30T20:03:57.647Z","type":"task","agent":"perf","task":"review-perf","status":"done"}
+{"ts":"2026-11-30T20:05:19.259Z","type":"decision","agent":"orch","text":"Ship: all 4 findings resolved and re-checked. Perf re-check measured mobile Lighthouse 99 -> 97 (FCP 1.7 -> 2.0 s) after self-hosting fonts; logged as a follow-up, not another round."}
+{"ts":"2026-11-30T20:05:19.387Z","type":"commit","agent":"orch","task":"ship","sha":"7e56496","message":"release: sandbox rebuild v1-minimal (reviewed, 4/4 findings fixed)"}
+{"ts":"2026-11-30T20:05:19.412Z","type":"say","agent":"orch","to":"all","kind":"command","text":"All three reviewers green. Shipping v1-minimal; Sai reviews and merges."}
+{"ts":"2026-11-30T20:05:19.440Z","type":"run","agent":"orch","status":"end"}

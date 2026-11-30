@@ -1,0 +1,787 @@
+=== node scripts/qa/motion.cjs 1440 900 Minimal
+{
+ "tag": "1440x900-Minimal",
+ "samples": 401,
+ "cursors": {
+  "Orchestrator": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "About builder": {
+   "p50": 0,
+   "p95": 184,
+   "max": 288
+  },
+  "Experience builder": {
+   "p50": 0,
+   "p95": 504,
+   "max": 701
+  },
+  "Nav builder": {
+   "p50": 0,
+   "p95": 0,
+   "max": 306
+  },
+  "Hero builder": {
+   "p50": 0,
+   "p95": 781,
+   "max": 1046
+  },
+  "Style agent": {
+   "p50": 0,
+   "p95": 0,
+   "max": 921
+  },
+  "Perf reviewer": {
+   "p50": 0,
+   "p95": 883,
+   "max": 941
+  },
+  "A11y reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Security reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  }
+ },
+ "maxMovingAtOnce": 2,
+ "movingOver3": [],
+ "teleports": [],
+ "reversals": [],
+ "over1700": [],
+ "reappear": [
+  "Orchestrator @5712ms (transition: opacity 0.5s)",
+  "Orchestrator @10896ms (transition: opacity 0.5s)",
+  "Orchestrator @13200ms (transition: opacity 0.5s)",
+  "Orchestrator @15504ms (transition: opacity 0.5s)",
+  "Orchestrator @18048ms (transition: opacity 0.5s)",
+  "Nav builder @5904ms (transition: opacity 0.5s)",
+  "Nav builder @9360ms (transition: opacity 0.5s)",
+  "Nav builder @10896ms (transition: opacity 0.5s)",
+  "Nav builder @12816ms (transition: opacity 0.5s)",
+  "Nav builder @18048ms (transition: opacity 0.5s)",
+  "Hero builder @5712ms (transition: opacity 0.5s)",
+  "Hero builder @9504ms (transition: opacity 0.5s)",
+  "Hero builder @10896ms (transition: opacity 0.5s)",
+  "Hero builder @13152ms (transition: opacity 0.5s)",
+  "Hero builder @15264ms (transition: opacity 0.5s)",
+  "Hero builder @18048ms (transition: opacity 0.5s)",
+  "Style agent @10896ms (transition: opacity 0.5s)",
+  "Style agent @13200ms (transition: opacity 0.5s)",
+  "Style agent @15504ms (transition: opacity 0.5s)",
+  "Style agent @16128ms (transition: opacity 0.5s)",
+  "Style agent @18048ms (transition: opacity 0.5s)",
+  "Perf reviewer @10896ms (transition: opacity 0.5s)",
+  "Perf reviewer @13200ms (transition: opacity 0.5s)",
+  "Perf reviewer @14160ms (transition: opacity 0.5s)",
+  "Perf reviewer @15504ms (transition: opacity 0.5s)",
+  "Perf reviewer @18048ms (transition: opacity 0.5s)",
+  "A11y reviewer @10896ms (transition: opacity 0.5s)",
+  "A11y reviewer @13200ms (transition: opacity 0.5s)",
+  "A11y reviewer @15504ms (transition: opacity 0.5s)",
+  "A11y reviewer @18048ms (transition: opacity 0.5s)",
+  "Security reviewer @10896ms (transition: opacity 0.5s)",
+  "Security reviewer @13200ms (transition: opacity 0.5s)",
+  "Security reviewer @15504ms (transition: opacity 0.5s)",
+  "Security reviewer @18048ms (transition: opacity 0.5s)"
+ ],
+ "camera": [
+  "1344–2160 (816 ms move, hold 3072 ms)",
+  "5232–6096 (864 ms move, hold 3648 ms)",
+  "9744–10560 (816 ms move, hold 1536 ms)",
+  "12096–12816 (720 ms move, hold 1584 ms)",
+  "14400–15120 (720 ms move, hold 1776 ms)",
+  "16896–17664 (768 ms move, hold 1536 ms)"
+ ],
+ "pops": [],
+ "sectionStates": {
+  "nav": "empty@0 → type@6384 → done@7968",
+  "hero": "empty@0 → type@6528 → done@8640",
+  "about": "empty@0 → type@2496 → done@4368",
+  "experience": "empty@0 → type@2640 → done@4752",
+  "projects": "empty@0 → done@8208",
+  "skills": "empty@0 → done@3984",
+  "contact": "empty@0 → done@5136"
+ },
+ "orderViolations": 0,
+ "orderExamples": [],
+ "overlayAlignWorst": [
+  "7056ms bi-flash off by 0.0 px",
+  "7104ms bi-flash off by 0.0 px",
+  "7152ms bi-flash off by 0.0 px",
+  "7152ms bi-flash off by 0.0 px",
+  "7200ms bi-flash off by 0.0 px"
+ ],
+ "overlayAlignOver2px": "0 / 299",
+ "rulerOpacity": [
+  "1",
+  "0.999744",
+  "0.996",
+  "0.983616",
+  "0.957408",
+  "0.912192"
+ ]
+}
+=== node scripts/qa/motion.cjs 1440 900 Bold
+{
+ "tag": "1440x900-Bold",
+ "samples": 401,
+ "cursors": {
+  "Orchestrator": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Hero builder": {
+   "p50": 0,
+   "p95": 745,
+   "max": 1063
+  },
+  "Nav builder": {
+   "p50": 0,
+   "p95": 1204,
+   "max": 1577
+  },
+  "About builder": {
+   "p50": 0,
+   "p95": 123,
+   "max": 288
+  },
+  "Experience builder": {
+   "p50": 0,
+   "p95": 318,
+   "max": 701
+  },
+  "Style agent": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "A11y reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 108
+  },
+  "Perf reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Security reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  }
+ },
+ "maxMovingAtOnce": 2,
+ "movingOver3": [],
+ "teleports": [],
+ "reversals": [],
+ "over1700": [],
+ "reappear": [
+  "Orchestrator @10944ms (transition: opacity 0.5s)",
+  "Orchestrator @13488ms (transition: opacity 0.5s)",
+  "Orchestrator @15744ms (transition: opacity 0.5s)",
+  "Orchestrator @16800ms (transition: opacity 0.5s)",
+  "Orchestrator @18096ms (transition: opacity 0.5s)",
+  "Hero builder @10944ms (transition: opacity 0.5s)",
+  "Hero builder @12048ms (transition: opacity 0.5s)",
+  "Hero builder @13488ms (transition: opacity 0.5s)",
+  "Hero builder @14352ms (transition: opacity 0.5s)",
+  "Hero builder @15312ms (transition: opacity 0.5s)",
+  "Hero builder @16800ms (transition: opacity 0.5s)",
+  "Hero builder @18096ms (transition: opacity 0.5s)",
+  "Nav builder @10944ms (transition: opacity 0.5s)",
+  "Nav builder @13488ms (transition: opacity 0.5s)",
+  "Nav builder @15744ms (transition: opacity 0.5s)",
+  "Nav builder @18096ms (transition: opacity 0.5s)",
+  "A11y reviewer @10944ms (transition: opacity 0.5s)",
+  "A11y reviewer @13488ms (transition: opacity 0.5s)",
+  "A11y reviewer @15216ms (transition: opacity 0.5s)",
+  "A11y reviewer @15600ms (transition: opacity 0.5s)",
+  "A11y reviewer @16800ms (transition: opacity 0.5s)",
+  "A11y reviewer @18096ms (transition: opacity 0.5s)",
+  "Perf reviewer @10944ms (transition: opacity 0.5s)",
+  "Perf reviewer @13488ms (transition: opacity 0.5s)",
+  "Perf reviewer @15312ms (transition: opacity 0.5s)",
+  "Perf reviewer @16800ms (transition: opacity 0.5s)",
+  "Perf reviewer @18096ms (transition: opacity 0.5s)",
+  "Security reviewer @10944ms (transition: opacity 0.5s)",
+  "Security reviewer @13488ms (transition: opacity 0.5s)",
+  "Security reviewer @15744ms (transition: opacity 0.5s)",
+  "Security reviewer @18096ms (transition: opacity 0.5s)"
+ ],
+ "camera": [
+  "1392–2256 (864 ms move, hold 3024 ms)",
+  "5280–6144 (864 ms move, hold 3648 ms)",
+  "9792–10656 (864 ms move, hold 1680 ms)",
+  "12336–13104 (768 ms move, hold 1536 ms)",
+  "14640–15360 (720 ms move, hold 1584 ms)",
+  "16944–17712 (768 ms move, hold 1488 ms)"
+ ],
+ "pops": [],
+ "sectionStates": {
+  "nav": "empty@0 → type@2688 → done@4512",
+  "hero": "empty@0 → type@2544 → done@5328",
+  "about": "empty@0 → type@6720 → done@8112",
+  "experience": "empty@0 → type@6864 → done@8688",
+  "projects": "empty@0 → done@7056",
+  "skills": "empty@0 → done@7632",
+  "contact": "empty@0 → done@8256"
+ },
+ "orderViolations": 0,
+ "orderExamples": [],
+ "overlayAlignWorst": [
+  "3408ms bi-flash off by 0.0 px",
+  "3456ms bi-flash off by 0.0 px",
+  "3504ms bi-flash off by 0.0 px",
+  "3504ms bi-flash off by 0.0 px",
+  "3552ms bi-flash off by 0.0 px"
+ ],
+ "overlayAlignOver2px": "0 / 292",
+ "rulerOpacity": [
+  "1",
+  "0.999829",
+  "0.996571",
+  "0.985105",
+  "0.960247",
+  "0.916813"
+ ]
+}
+=== node scripts/qa/motion.cjs 768 1024 Minimal
+{
+ "tag": "768x1024-Minimal",
+ "samples": 401,
+ "cursors": {
+  "Orchestrator": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "About builder": {
+   "p50": 0,
+   "p95": 20,
+   "max": 152
+  },
+  "Experience builder": {
+   "p50": 0,
+   "p95": 137,
+   "max": 808
+  },
+  "Nav builder": {
+   "p50": 0,
+   "p95": 0,
+   "max": 175
+  },
+  "Hero builder": {
+   "p50": 0,
+   "p95": 856,
+   "max": 1047
+  },
+  "Style agent": {
+   "p50": 0,
+   "p95": 243,
+   "max": 927
+  },
+  "Perf reviewer": {
+   "p50": 0,
+   "p95": 833,
+   "max": 883
+  },
+  "A11y reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Security reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  }
+ },
+ "maxMovingAtOnce": 2,
+ "movingOver3": [],
+ "teleports": [],
+ "reversals": [],
+ "over1700": [],
+ "reappear": [
+  "Orchestrator @5712ms (transition: opacity 0.5s)",
+  "Orchestrator @9504ms (transition: opacity 0.5s)",
+  "Orchestrator @10944ms (transition: opacity 0.5s)",
+  "Orchestrator @13200ms (transition: opacity 0.5s)",
+  "Orchestrator @15504ms (transition: opacity 0.5s)",
+  "Orchestrator @18000ms (transition: opacity 0.5s)",
+  "About builder @10944ms (transition: opacity 0.5s)",
+  "Experience builder @10944ms (transition: opacity 0.5s)",
+  "Nav builder @5904ms (transition: opacity 0.5s)",
+  "Nav builder @9360ms (transition: opacity 0.5s)",
+  "Nav builder @10944ms (transition: opacity 0.5s)",
+  "Nav builder @12816ms (transition: opacity 0.5s)",
+  "Hero builder @5760ms (transition: opacity 0.5s)",
+  "Hero builder @9504ms (transition: opacity 0.5s)",
+  "Hero builder @10944ms (transition: opacity 0.5s)",
+  "Hero builder @13152ms (transition: opacity 0.5s)",
+  "Hero builder @15264ms (transition: opacity 0.5s)",
+  "Hero builder @18000ms (transition: opacity 0.5s)",
+  "Style agent @9504ms (transition: opacity 0.5s)",
+  "Style agent @10944ms (transition: opacity 0.5s)",
+  "Style agent @13200ms (transition: opacity 0.5s)",
+  "Style agent @15504ms (transition: opacity 0.5s)",
+  "Style agent @16128ms (transition: opacity 0.5s)",
+  "Style agent @18000ms (transition: opacity 0.5s)",
+  "Perf reviewer @10944ms (transition: opacity 0.5s)",
+  "Perf reviewer @13200ms (transition: opacity 0.5s)",
+  "Perf reviewer @14160ms (transition: opacity 0.5s)",
+  "Perf reviewer @15504ms (transition: opacity 0.5s)",
+  "Perf reviewer @18000ms (transition: opacity 0.5s)",
+  "A11y reviewer @10944ms (transition: opacity 0.5s)",
+  "A11y reviewer @13200ms (transition: opacity 0.5s)",
+  "A11y reviewer @15504ms (transition: opacity 0.5s)",
+  "A11y reviewer @18000ms (transition: opacity 0.5s)",
+  "Security reviewer @10944ms (transition: opacity 0.5s)",
+  "Security reviewer @13200ms (transition: opacity 0.5s)",
+  "Security reviewer @15504ms (transition: opacity 0.5s)",
+  "Security reviewer @18000ms (transition: opacity 0.5s)"
+ ],
+ "camera": [
+  "1344–2208 (864 ms move, hold 3024 ms)",
+  "5232–6096 (864 ms move, hold 3648 ms)",
+  "9744–10608 (864 ms move, hold 1488 ms)",
+  "12096–12816 (720 ms move, hold 1584 ms)",
+  "14400–15120 (720 ms move, hold 1776 ms)",
+  "16896–17616 (720 ms move, hold 1584 ms)"
+ ],
+ "pops": [],
+ "sectionStates": {
+  "nav": "empty@0 → type@6384 → done@7968",
+  "hero": "empty@0 → type@6528 → done@8640",
+  "about": "empty@0 → type@2496 → done@4368",
+  "experience": "empty@0 → type@2640 → done@4752",
+  "projects": "empty@0 → done@8208",
+  "skills": "empty@0 → done@3984",
+  "contact": "empty@0 → done@5136"
+ },
+ "orderViolations": 0,
+ "orderExamples": [],
+ "overlayAlignWorst": [
+  "3072ms bi-textbox off by 0.0 px",
+  "3120ms bi-textbox off by 0.0 px",
+  "3168ms bi-textbox off by 0.0 px",
+  "3216ms bi-textbox off by 0.0 px",
+  "3264ms bi-textbox off by 0.0 px"
+ ],
+ "overlayAlignOver2px": "0 / 293",
+ "rulerOpacity": [
+  "1",
+  "0.999846",
+  "0.996704",
+  "0.985462",
+  "0.960936",
+  "0.917942"
+ ]
+}
+=== node scripts/qa/motion.cjs 768 1024 Bold
+{
+ "tag": "768x1024-Bold",
+ "samples": 401,
+ "cursors": {
+  "Orchestrator": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Hero builder": {
+   "p50": 0,
+   "p95": 497,
+   "max": 902
+  },
+  "Nav builder": {
+   "p50": 0,
+   "p95": 673,
+   "max": 887
+  },
+  "About builder": {
+   "p50": 0,
+   "p95": 61,
+   "max": 152
+  },
+  "Experience builder": {
+   "p50": 0,
+   "p95": 259,
+   "max": 808
+  },
+  "Style agent": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "A11y reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 112
+  },
+  "Perf reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Security reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  }
+ },
+ "maxMovingAtOnce": 2,
+ "movingOver3": [],
+ "teleports": [],
+ "reversals": [],
+ "over1700": [],
+ "reappear": [
+  "Orchestrator @10992ms (transition: opacity 0.5s)",
+  "Orchestrator @13488ms (transition: opacity 0.5s)",
+  "Orchestrator @15744ms (transition: opacity 0.5s)",
+  "Orchestrator @16800ms (transition: opacity 0.5s)",
+  "Orchestrator @18048ms (transition: opacity 0.5s)",
+  "Hero builder @10992ms (transition: opacity 0.5s)",
+  "Hero builder @12048ms (transition: opacity 0.5s)",
+  "Hero builder @13488ms (transition: opacity 0.5s)",
+  "Hero builder @14352ms (transition: opacity 0.5s)",
+  "Hero builder @15312ms (transition: opacity 0.5s)",
+  "Hero builder @16800ms (transition: opacity 0.5s)",
+  "Hero builder @18048ms (transition: opacity 0.5s)",
+  "Nav builder @10992ms (transition: opacity 0.5s)",
+  "Nav builder @13488ms (transition: opacity 0.5s)",
+  "Nav builder @15744ms (transition: opacity 0.5s)",
+  "Nav builder @18048ms (transition: opacity 0.5s)",
+  "About builder @9552ms (transition: opacity 0.5s)",
+  "About builder @10992ms (transition: opacity 0.5s)",
+  "Experience builder @9552ms (transition: opacity 0.5s)",
+  "Experience builder @10992ms (transition: opacity 0.5s)",
+  "Style agent @9552ms (transition: opacity 0.5s)",
+  "Style agent @10992ms (transition: opacity 0.5s)",
+  "A11y reviewer @10992ms (transition: opacity 0.5s)",
+  "A11y reviewer @13488ms (transition: opacity 0.5s)",
+  "A11y reviewer @15216ms (transition: opacity 0.5s)",
+  "A11y reviewer @15600ms (transition: opacity 0.5s)",
+  "A11y reviewer @16800ms (transition: opacity 0.5s)",
+  "A11y reviewer @18048ms (transition: opacity 0.5s)",
+  "Perf reviewer @10992ms (transition: opacity 0.5s)",
+  "Perf reviewer @13488ms (transition: opacity 0.5s)",
+  "Perf reviewer @15312ms (transition: opacity 0.5s)",
+  "Perf reviewer @16800ms (transition: opacity 0.5s)",
+  "Perf reviewer @18048ms (transition: opacity 0.5s)",
+  "Security reviewer @10992ms (transition: opacity 0.5s)",
+  "Security reviewer @13488ms (transition: opacity 0.5s)",
+  "Security reviewer @15744ms (transition: opacity 0.5s)",
+  "Security reviewer @18048ms (transition: opacity 0.5s)"
+ ],
+ "camera": [
+  "1392–2256 (864 ms move, hold 3024 ms)",
+  "5280–6144 (864 ms move, hold 3648 ms)",
+  "9792–10656 (864 ms move, hold 1680 ms)",
+  "12336–13104 (768 ms move, hold 1536 ms)",
+  "14640–15360 (720 ms move, hold 1584 ms)",
+  "16944–17664 (720 ms move, hold 1536 ms)"
+ ],
+ "pops": [],
+ "sectionStates": {
+  "nav": "empty@0 → type@2688 → done@4560",
+  "hero": "empty@0 → type@2544 → done@5328",
+  "about": "empty@0 → type@6720 → done@8160",
+  "experience": "empty@0 → type@6864 → done@8688",
+  "projects": "empty@0 → done@7056",
+  "skills": "empty@0 → done@7632",
+  "contact": "empty@0 → done@8256"
+ },
+ "orderViolations": 0,
+ "orderExamples": [],
+ "overlayAlignWorst": [
+  "7344ms bi-textbox off by 0.0 px",
+  "7392ms bi-textbox off by 0.0 px",
+  "7440ms bi-textbox off by 0.0 px",
+  "7488ms bi-textbox off by 0.0 px",
+  "7536ms bi-textbox off by 0.0 px"
+ ],
+ "overlayAlignOver2px": "0 / 288",
+ "rulerOpacity": [
+  "1",
+  "0.999863",
+  "0.996834",
+  "0.985814",
+  "0.961617",
+  "0.919061"
+ ]
+}
+=== node scripts/qa/motion.cjs 390 844 Minimal
+{
+ "tag": "390x844-Minimal",
+ "samples": 401,
+ "cursors": {
+  "Orchestrator": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "About builder": {
+   "p50": 0,
+   "p95": 16,
+   "max": 113
+  },
+  "Experience builder": {
+   "p50": 0,
+   "p95": 0,
+   "max": 745
+  },
+  "Nav builder": {
+   "p50": 0,
+   "p95": 217,
+   "max": 963
+  },
+  "Hero builder": {
+   "p50": 0,
+   "p95": 648,
+   "max": 1033
+  },
+  "Style agent": {
+   "p50": 0,
+   "p95": 233,
+   "max": 914
+  },
+  "Perf reviewer": {
+   "p50": 0,
+   "p95": 400,
+   "max": 454
+  },
+  "A11y reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Security reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  }
+ },
+ "maxMovingAtOnce": 2,
+ "movingOver3": [],
+ "teleports": [],
+ "reversals": [],
+ "over1700": [],
+ "reappear": [
+  "Orchestrator @5712ms (transition: opacity 0.5s)",
+  "Orchestrator @9504ms (transition: opacity 0.5s)",
+  "Orchestrator @10944ms (transition: opacity 0.5s)",
+  "Orchestrator @13200ms (transition: opacity 0.5s)",
+  "Orchestrator @15504ms (transition: opacity 0.5s)",
+  "Orchestrator @17904ms (transition: opacity 0.5s)",
+  "About builder @1584ms (transition: opacity 0.5s)",
+  "About builder @10944ms (transition: opacity 0.5s)",
+  "Experience builder @2928ms (transition: opacity 0.5s)",
+  "Experience builder @10944ms (transition: opacity 0.5s)",
+  "Nav builder @5904ms (transition: opacity 0.5s)",
+  "Nav builder @10944ms (transition: opacity 0.5s)",
+  "Nav builder @13200ms (transition: opacity 0.5s)",
+  "Nav builder @15504ms (transition: opacity 0.5s)",
+  "Nav builder @17904ms (transition: opacity 0.5s)",
+  "Hero builder @5760ms (transition: opacity 0.5s)",
+  "Hero builder @9504ms (transition: opacity 0.5s)",
+  "Hero builder @10944ms (transition: opacity 0.5s)",
+  "Hero builder @13152ms (transition: opacity 0.5s)",
+  "Hero builder @15264ms (transition: opacity 0.5s)",
+  "Style agent @9504ms (transition: opacity 0.5s)",
+  "Style agent @10944ms (transition: opacity 0.5s)",
+  "Style agent @13200ms (transition: opacity 0.5s)",
+  "Style agent @15504ms (transition: opacity 0.5s)",
+  "Style agent @16128ms (transition: opacity 0.5s)",
+  "Style agent @17904ms (transition: opacity 0.5s)",
+  "Perf reviewer @10944ms (transition: opacity 0.5s)",
+  "Perf reviewer @13200ms (transition: opacity 0.5s)",
+  "Perf reviewer @14160ms (transition: opacity 0.5s)",
+  "Perf reviewer @15504ms (transition: opacity 0.5s)",
+  "Perf reviewer @17904ms (transition: opacity 0.5s)",
+  "A11y reviewer @10944ms (transition: opacity 0.5s)",
+  "A11y reviewer @13200ms (transition: opacity 0.5s)",
+  "A11y reviewer @15504ms (transition: opacity 0.5s)",
+  "A11y reviewer @17904ms (transition: opacity 0.5s)",
+  "Security reviewer @10944ms (transition: opacity 0.5s)",
+  "Security reviewer @13200ms (transition: opacity 0.5s)",
+  "Security reviewer @15504ms (transition: opacity 0.5s)",
+  "Security reviewer @17904ms (transition: opacity 0.5s)"
+ ],
+ "camera": [
+  "1344–2160 (816 ms move, hold 3072 ms)",
+  "5232–6096 (864 ms move, hold 3648 ms)",
+  "9744–10608 (864 ms move, hold 1488 ms)",
+  "12096–12816 (720 ms move, hold 1584 ms)",
+  "14400–15120 (720 ms move, hold 1872 ms)",
+  "16992–17040 (48 ms move, hold 48 ms)",
+  "17088–17520 (432 ms move, hold 1680 ms)"
+ ],
+ "pops": [],
+ "sectionStates": {
+  "nav": "empty@0 → type@6384 → done@7968",
+  "hero": "empty@0 → type@6528 → done@8640",
+  "about": "empty@0 → type@2496 → done@4368",
+  "experience": "empty@0 → type@2640 → done@4752",
+  "projects": "empty@0 → done@8208",
+  "skills": "empty@0 → done@3984",
+  "contact": "empty@0 → done@5136"
+ },
+ "orderViolations": 0,
+ "orderExamples": [],
+ "overlayAlignWorst": [
+  "3312ms bi-flash off by 0.0 px",
+  "3360ms bi-flash off by 0.0 px",
+  "3408ms bi-flash off by 0.0 px",
+  "3456ms bi-flash off by 0.0 px",
+  "3504ms bi-flash off by 0.0 px"
+ ],
+ "overlayAlignOver2px": "0 / 166",
+ "rulerOpacity": [
+  "1",
+  "0.999829",
+  "0.996571",
+  "0.985105",
+  "0.960247",
+  "0.916813"
+ ]
+}
+=== node scripts/qa/motion.cjs 390 844 Bold
+{
+ "tag": "390x844-Bold",
+ "samples": 401,
+ "cursors": {
+  "Orchestrator": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Hero builder": {
+   "p50": 0,
+   "p95": 417,
+   "max": 699
+  },
+  "Nav builder": {
+   "p50": 0,
+   "p95": 206,
+   "max": 963
+  },
+  "About builder": {
+   "p50": 0,
+   "p95": 38,
+   "max": 113
+  },
+  "Experience builder": {
+   "p50": 0,
+   "p95": 0,
+   "max": 491
+  },
+  "Style agent": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "A11y reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Perf reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  },
+  "Security reviewer": {
+   "p50": 0,
+   "p95": 0,
+   "max": 0
+  }
+ },
+ "maxMovingAtOnce": 2,
+ "movingOver3": [],
+ "teleports": [],
+ "reversals": [],
+ "over1700": [],
+ "reappear": [
+  "Orchestrator @2928ms (transition: opacity 0.5s)",
+  "Orchestrator @10992ms (transition: opacity 0.5s)",
+  "Orchestrator @13488ms (transition: opacity 0.5s)",
+  "Orchestrator @15744ms (transition: opacity 0.5s)",
+  "Orchestrator @16800ms (transition: opacity 0.5s)",
+  "Orchestrator @17952ms (transition: opacity 0.5s)",
+  "Hero builder @10992ms (transition: opacity 0.5s)",
+  "Hero builder @12048ms (transition: opacity 0.5s)",
+  "Hero builder @13488ms (transition: opacity 0.5s)",
+  "Hero builder @14352ms (transition: opacity 0.5s)",
+  "Hero builder @15312ms (transition: opacity 0.5s)",
+  "Hero builder @16800ms (transition: opacity 0.5s)",
+  "Hero builder @17952ms (transition: opacity 0.5s)",
+  "Nav builder @10992ms (transition: opacity 0.5s)",
+  "Nav builder @12144ms (transition: opacity 0.5s)",
+  "Nav builder @13488ms (transition: opacity 0.5s)",
+  "Nav builder @15744ms (transition: opacity 0.5s)",
+  "Nav builder @17952ms (transition: opacity 0.5s)",
+  "About builder @5760ms (transition: opacity 0.5s)",
+  "About builder @9552ms (transition: opacity 0.5s)",
+  "About builder @10992ms (transition: opacity 0.5s)",
+  "Experience builder @7200ms (transition: opacity 0.5s)",
+  "Experience builder @10992ms (transition: opacity 0.5s)",
+  "Style agent @9696ms (transition: opacity 0.5s)",
+  "Style agent @10992ms (transition: opacity 0.5s)",
+  "A11y reviewer @10992ms (transition: opacity 0.5s)",
+  "A11y reviewer @13488ms (transition: opacity 0.5s)",
+  "A11y reviewer @16800ms (transition: opacity 0.5s)",
+  "A11y reviewer @17952ms (transition: opacity 0.5s)",
+  "Perf reviewer @10992ms (transition: opacity 0.5s)",
+  "Perf reviewer @13488ms (transition: opacity 0.5s)",
+  "Perf reviewer @16800ms (transition: opacity 0.5s)",
+  "Perf reviewer @17952ms (transition: opacity 0.5s)",
+  "Security reviewer @10992ms (transition: opacity 0.5s)",
+  "Security reviewer @13488ms (transition: opacity 0.5s)",
+  "Security reviewer @15744ms (transition: opacity 0.5s)",
+  "Security reviewer @17952ms (transition: opacity 0.5s)"
+ ],
+ "camera": [
+  "1392–2208 (816 ms move, hold 3072 ms)",
+  "5280–6144 (864 ms move, hold 3648 ms)",
+  "9792–10656 (864 ms move, hold 1680 ms)",
+  "12336–13104 (768 ms move, hold 1536 ms)",
+  "14640–15360 (720 ms move, hold 1680 ms)",
+  "17040–17088 (48 ms move, hold 48 ms)",
+  "17136–17568 (432 ms move, hold 1632 ms)"
+ ],
+ "pops": [],
+ "sectionStates": {
+  "nav": "empty@0 → type@2688 → done@4512",
+  "hero": "empty@0 → type@2544 → done@5328",
+  "about": "empty@0 → type@6720 → done@8112",
+  "experience": "empty@0 → type@6864 → done@8688",
+  "projects": "empty@0 → done@7056",
+  "skills": "empty@0 → done@7632",
+  "contact": "empty@0 → done@8256"
+ },
+ "orderViolations": 0,
+ "orderExamples": [],
+ "overlayAlignWorst": [
+  "4416ms bi-flash off by 0.0 px",
+  "4464ms bi-flash off by 0.0 px",
+  "4512ms bi-flash off by 0.0 px",
+  "4560ms bi-flash off by 0.0 px",
+  "4608ms bi-flash off by 0.0 px"
+ ],
+ "overlayAlignOver2px": "0 / 189",
+ "rulerOpacity": [
+  "1",
+  "0.999767",
+  "0.996148",
+  "0.983997",
+  "0.95813",
+  "0.913363"
+ ]
+}

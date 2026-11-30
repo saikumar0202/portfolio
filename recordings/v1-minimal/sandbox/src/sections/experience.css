@@ -1,0 +1,26 @@
+.exp__list { list-style: none; margin: 0; padding: 0; }
+.exp__item {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 24px;
+  padding: 32px 0;
+  border-top: 1px solid var(--divider);
+}
+.exp__item:last-child { border-bottom: 1px solid var(--divider); }
+.exp__dates {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.exp__role { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--text); }
+.exp__company { color: var(--text-2); font-weight: 400; }
+.exp__summary { margin: 8px 0 14px; color: var(--text-2); line-height: 1.6; max-width: 65ch; }
+.exp__points { margin: 0 0 16px; padding-left: 18px; color: var(--text-2); line-height: 1.6; max-width: 65ch; }
+.exp__points li { margin-bottom: 6px; }
+.exp__points li::marker { color: var(--subtle); }
+@media (max-width: 768px) {
+  .exp__item { grid-template-columns: 1fr; gap: 8px; padding: 24px 0; }
+  .exp__dates { margin: 0; }
+}

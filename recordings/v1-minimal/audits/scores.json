@@ -1,0 +1,124 @@
+{
+  "measuredAt": "2026-11-30T20:07:00.436Z",
+  "target": "http://localhost:4173/?intro=off — production build of this branch (npm run build + vite preview), Sai's real page",
+  "lighthouse": {
+    "mobile": {
+      "url": "http://localhost:4173/?intro=off",
+      "preset": "mobile (default)",
+      "lighthouseVersion": "12.8.2",
+      "performance": 96,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "fcp": "1.7 s",
+      "lcp": "2.7 s",
+      "tbt": "10 ms",
+      "cls": "0"
+    },
+    "desktop": {
+      "url": "http://localhost:4173/?intro=off",
+      "preset": "desktop",
+      "lighthouseVersion": "12.8.2",
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "fcp": "0.4 s",
+      "lcp": "0.8 s",
+      "tbt": "0 ms",
+      "cls": "0"
+    },
+    "mobileWithIntro": {
+      "url": "http://localhost:4173/",
+      "preset": "mobile (default)",
+      "lighthouseVersion": "12.8.2",
+      "performance": 76,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "fcp": "1.7 s",
+      "lcp": "2.5 s",
+      "tbt": "0 ms",
+      "cls": "0.455"
+    }
+  },
+  "axe": {
+    "375": {
+      "violations": 0,
+      "nodes": 0,
+      "rules": [],
+      "passes": 39
+    },
+    "768": {
+      "violations": 0,
+      "nodes": 0,
+      "rules": [],
+      "passes": 39
+    },
+    "1280": {
+      "violations": 0,
+      "nodes": 0,
+      "rules": [],
+      "passes": 39
+    }
+  },
+  "headers": {
+    "source": "vercel.json headers for /(.*)",
+    "checks": [
+      {
+        "name": "X-Content-Type-Options: nosniff",
+        "ok": true
+      },
+      {
+        "name": "Clickjacking: X-Frame-Options SAMEORIGIN/DENY",
+        "ok": true
+      },
+      {
+        "name": "CSP frame-ancestors set",
+        "ok": true
+      },
+      {
+        "name": "CSP restricts scripts (script-src / default-src)",
+        "ok": false
+      },
+      {
+        "name": "Referrer-Policy set",
+        "ok": true
+      },
+      {
+        "name": "Permissions-Policy set",
+        "ok": true
+      },
+      {
+        "name": "Strict-Transport-Security in vercel.json",
+        "ok": false
+      }
+    ],
+    "passed": 5,
+    "total": 7,
+    "note": "Config check only: Vercel adds HSTS on its own domains, but it is not set in vercel.json, so it is counted as missing."
+  },
+  "scores": [
+    {
+      "id": "perf",
+      "label": "Performance",
+      "value": 96,
+      "max": 100,
+      "detail": "Lighthouse 12.8.2 performance on the real page, mobile 96 (FCP 1.7 s, LCP 2.7 s, CLS 0) / desktop 100; first visit with the intro: mobile 76"
+    },
+    {
+      "id": "a11y",
+      "label": "Accessibility",
+      "value": 100,
+      "max": 100,
+      "detail": "Lighthouse accessibility 100 mobile / 100 desktop; axe-core WCAG 2.2 AA violations at 1280/768/375: 0/0/0"
+    },
+    {
+      "id": "sec",
+      "label": "Security headers",
+      "value": 5,
+      "max": 7,
+      "detail": "5 of 7 header checks pass in vercel.json (missing: CSP restricts scripts (script-src / default-src); Strict-Transport-Security in vercel.json); Lighthouse best practices 100"
+    }
+  ]
+}

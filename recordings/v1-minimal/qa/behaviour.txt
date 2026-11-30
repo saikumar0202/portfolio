@@ -1,0 +1,20 @@
+PASS skip visible 187 ms after navigation
+PASS skip pinned top-right
+PASS overlay fills viewport
+PASS skip has focus
+PASS page behind is inert while covered
+PASS preview iframe loads /?intro=off
+PASS no intro inside the preview
+PASS details collapsed by default
+PASS Esc skips
+PASS page usable after skip
+PASS replay button on page
+PASS once per session
+PASS full build + handoff: 20.0 s (target ~20 s)
+PASS lands on top of real page after handoff
+PASS ?intro=off: no intro, finished page
+PASS deep link #projects: no intro, finished page
+PASS reduced motion: no intro, finished page
+PASS phone: skip top-right
+PASS phone: no horizontal scroll
+PASS phone: preview at device width

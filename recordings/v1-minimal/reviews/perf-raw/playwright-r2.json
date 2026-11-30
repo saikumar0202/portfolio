@@ -1,0 +1,229 @@
+{
+ "375": {
+  "cls": 0,
+  "longtasks": [],
+  "lcp": {
+   "t": 64,
+   "el": "<p class=\"hero__intro\">Senior Frontend Engineer with 6.5+ years in React, Angula"
+  },
+  "imgs": [
+   {
+    "src": "/photo.jpg",
+    "loading": "eager",
+    "fetchpriority": "high",
+    "w": "560",
+    "h": "699",
+    "srcset": "",
+    "nat": [
+     277,
+     345
+    ],
+    "shown": [
+     277,
+     345
+    ]
+   }
+  ],
+  "fontsLoaded": 6,
+  "hscroll": false,
+  "resources": [
+   [
+    "/localhost:4301/assets/index-mr7GEWAa.js",
+    73317,
+    16
+   ],
+   [
+    "localhost:4301/assets/index-Dgi9WqOM.css",
+    3668,
+    7
+   ],
+   [
+    "http://localhost:4301/photo-320.webp",
+    11446,
+    2
+   ],
+   [
+    "rta-sans-latin-400-normal-Dhut76fR.woff2",
+    12116,
+    26
+   ],
+   [
+    "rta-sans-latin-700-normal-CfpNZvy6.woff2",
+    12544,
+    23
+   ],
+   [
+    "/dm-mono-latin-400-normal-4GdczIuU.woff2",
+    15120,
+    24
+   ],
+   [
+    "rta-sans-latin-500-normal-Bf-nb4oT.woff2",
+    12612,
+    24
+   ],
+   [
+    "/dm-mono-latin-500-normal-DRMDZjhP.woff2",
+    15288,
+    25
+   ],
+   [
+    "rta-sans-latin-800-normal-CusIZhrK.woff2",
+    12196,
+    25
+   ]
+  ]
+ },
+ "768": {
+  "cls": 0.0014349103009259256,
+  "longtasks": [],
+  "lcp": {
+   "t": 76,
+   "el": "<img alt=\"Portrait of Sai Kumar Anapuram\" width=\"560\" height=\"699\" loading=\"eage"
+  },
+  "imgs": [
+   {
+    "src": "/photo.jpg",
+    "loading": "eager",
+    "fetchpriority": "high",
+    "w": "560",
+    "h": "699",
+    "srcset": "",
+    "nat": [
+     412,
+     514
+    ],
+    "shown": [
+     410,
+     512
+    ]
+   }
+  ],
+  "fontsLoaded": 6,
+  "hscroll": false,
+  "resources": [
+   [
+    "/localhost:4301/assets/index-mr7GEWAa.js",
+    73317,
+    11
+   ],
+   [
+    "localhost:4301/assets/index-Dgi9WqOM.css",
+    3668,
+    6
+   ],
+   [
+    "http://localhost:4301/photo-560.webp",
+    27584,
+    2
+   ],
+   [
+    "rta-sans-latin-400-normal-Dhut76fR.woff2",
+    12116,
+    27
+   ],
+   [
+    "rta-sans-latin-700-normal-CfpNZvy6.woff2",
+    12544,
+    26
+   ],
+   [
+    "/dm-mono-latin-400-normal-4GdczIuU.woff2",
+    15120,
+    25
+   ],
+   [
+    "rta-sans-latin-500-normal-Bf-nb4oT.woff2",
+    12612,
+    25
+   ],
+   [
+    "/dm-mono-latin-500-normal-DRMDZjhP.woff2",
+    15288,
+    25
+   ],
+   [
+    "rta-sans-latin-800-normal-CusIZhrK.woff2",
+    12196,
+    25
+   ]
+  ]
+ },
+ "1280": {
+  "cls": 0.0004247850206163194,
+  "longtasks": [
+   55
+  ],
+  "lcp": {
+   "t": 120,
+   "el": "<img alt=\"Portrait of Sai Kumar Anapuram\" width=\"560\" height=\"699\" loading=\"eage"
+  },
+  "imgs": [
+   {
+    "src": "/photo.jpg",
+    "loading": "eager",
+    "fetchpriority": "high",
+    "w": "560",
+    "h": "699",
+    "srcset": "",
+    "nat": [
+     292,
+     364
+    ],
+    "shown": [
+     290,
+     362
+    ]
+   }
+  ],
+  "fontsLoaded": 6,
+  "hscroll": false,
+  "resources": [
+   [
+    "/localhost:4301/assets/index-mr7GEWAa.js",
+    73317,
+    16
+   ],
+   [
+    "localhost:4301/assets/index-Dgi9WqOM.css",
+    3668,
+    7
+   ],
+   [
+    "http://localhost:4301/photo-320.webp",
+    11446,
+    2
+   ],
+   [
+    "rta-sans-latin-400-normal-Dhut76fR.woff2",
+    12116,
+    57
+   ],
+   [
+    "rta-sans-latin-700-normal-CfpNZvy6.woff2",
+    12544,
+    53
+   ],
+   [
+    "/dm-mono-latin-400-normal-4GdczIuU.woff2",
+    15120,
+    52
+   ],
+   [
+    "rta-sans-latin-500-normal-Bf-nb4oT.woff2",
+    12612,
+    52
+   ],
+   [
+    "/dm-mono-latin-500-normal-DRMDZjhP.woff2",
+    15288,
+    52
+   ],
+   [
+    "rta-sans-latin-800-normal-CusIZhrK.woff2",
+    12196,
+    53
+   ]
+  ]
+ }
+}

@@ -1,0 +1,5 @@
+[
+{"id":"perf-1","verdict":"resolved","evidence":"lh-*-r2.json: Google Fonts CSS no longer in render-blocking list; only app CSS (3.7KB). Mobile score 99->97, FCP 1.7->2.0s, LCP 2.0->2.1s (two runs, both 97); desktop 99->100, LCP 0.7->0.5s"},
+{"id":"perf-2","verdict":"resolved","evidence":"playwright-r2.json: photo-320.webp 11446B at 375/1280, photo-560.webp 27584B at 768 (was 53668B jpg); fetchpriority=high; desktop image-delivery insight clean; mobile LH still lists 18KiB (560 served for 314px at DPR>1)"},
+{"id":"perf-3","verdict":"resolved","evidence":"playwright-r2.json fontsLoaded=6 (was 7); fonts are same-origin woff2 12-15KB each"}
+]

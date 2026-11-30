@@ -1,0 +1,12 @@
+7e56496|orch-agent|2026-11-30T20:05:19+00:00|release: sandbox rebuild v1-minimal (reviewed, 4/4 findings fixed)
+9e9ea32|style-agent|2026-11-30T20:02:23+00:00|perf(style): self-host fonts via fontsource, latin subset, trimmed weights
+7059ba9|hero-agent|2026-11-30T20:02:14+00:00|perf(hero): responsive webp srcset and fetchpriority for hero photo
+1686693|hero-agent|2026-11-30T19:59:13+00:00|feat(hero): hero section with facts card
+8eb8b0c|style-agent|2026-11-30T19:59:05+00:00|style: design tokens, base primitives, font loading
+1e67e5a|projects-agent|2026-11-30T19:59:02+00:00|feat(projects): featured + work cards
+4ba10ec|nav-agent|2026-11-30T19:59:02+00:00|feat(nav): sticky header with mobile menu
+863e677|contact-agent|2026-11-30T19:58:57+00:00|feat(contact): contact section and footer
+8c8f845|experience-agent|2026-11-30T19:58:56+00:00|feat(experience): timeline section
+cfc5d16|about-agent|2026-11-30T19:58:54+00:00|feat(about): about section with lead and body copy
+db32bda|skills-agent|2026-11-30T19:58:54+00:00|feat(skills): skills section with 4 grouped tag cards
+0c7bb33|orch-agent|2026-11-30T19:57:17+00:00|chore: scaffold sandbox app (Vite + React + TS), section stubs, profile content
