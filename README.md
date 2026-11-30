@@ -52,3 +52,47 @@ different address or add a custom domain, update that URL in `index.html`
 
 `public/og.jpg` is the 1200×630 preview image shown when the link is shared on
 LinkedIn, WhatsApp, Slack or X.
+
+## Build replay intro
+
+On the first visit in a browser session, a panel plays a ~19 s replay of agents
+building this page: an orchestrator plans, 7 section builders work in parallel,
+a style agent applies the tokens, and performance / accessibility / security
+reviewers check 1280, 768 and 375 px widths, leave comments and send work back
+for rework. It is non-modal: the real page behind it is usable the whole time,
+and **Skip** is always visible.
+
+- `?intro=off` turns it off, `?intro=on` forces it. `prefers-reduced-motion` never autoplays.
+- The footer link "Watch this page build itself" replays it.
+- The preview is a same-origin iframe of `/?intro=off` (so `vercel.json` allows `SAMEORIGIN` framing only).
+  Build effects are CSS injected into that copy; the portfolio components have no build-mode code.
+
+### Files
+
+| What | Where |
+| --- | --- |
+| Replay data (the only input to the animation) | `src/intro/build-log.json` |
+| Its schema | `src/intro/types.ts` |
+| Pure replay engine, `stateAt(run, t)` | `src/intro/replay.ts` |
+| Panel, preview, cursors | `src/intro/BuildIntro.tsx`, `src/intro/Preview.tsx`, `src/intro/intro.css` |
+| Autoplay rules | `src/intro/shouldPlay.ts` |
+| Placeholder data generator | `scripts/make-placeholder-log.mjs` |
+
+`build-log.json` is a list of **chapters** (`v1-build` today). A later run, such as
+"v2: Ask about Sai", is appended as a new chapter without touching v1. Each chapter has
+its agents, sections, briefs (Minimal / Bold), one **run** per brief, and the
+"How I built this" text. Each run is a timed list of events: `cursor`, `say`, `task`,
+`section`, `style`, `viewport`, `camera`, `comment`, `resolve`, `flaw`, `commit`,
+`meter` and `scores`.
+
+### Re-recording the build
+
+The current data is **simulated placeholder data** (labelled "Simulated" in the UI).
+To regenerate it:
+
+```bash
+node scripts/make-placeholder-log.mjs
+```
+
+The real-run recording (capturing agent logs and converting them with a script) is
+documented here once Phase 2 lands.
