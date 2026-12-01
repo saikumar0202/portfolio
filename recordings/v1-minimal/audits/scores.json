@@ -1,8 +1,8 @@
 {
-  "commit": "9457be0664b63c2ba7d47a13b2e492fc0eb4f070",
-  "siteHash": "a7a64e62fe74d7871c8d791038e540d54dce2b4a84b95046c988272948e08bd9",
-  "measuredAt": "2026-11-30T21:29:59.743Z",
-  "target": "The real site at commit 9457be0 (npm run build, served with the vercel.json headers and compression): /?intro=off — not the agents' sandbox copy",
+  "commit": "ae825bdd8bb2c6051de04578d061fa597d096252",
+  "siteHash": "b04dd60a9b7ea8bf734ae570999825a493944ff20f2e49529f0812796318275d",
+  "measuredAt": "2026-12-01T04:19:03.295Z",
+  "target": "The real site at commit ae825bd (npm run build, served with the vercel.json headers and compression): /?intro=off — not the agents' sandbox copy",
   "lighthouse": {
     "mobile": {
       "url": "/?intro=off",
@@ -12,9 +12,9 @@
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "fcp": "1.4 s",
-      "lcp": "1.9 s",
-      "tbt": "10 ms",
+      "fcp": "1.5 s",
+      "lcp": "2.1 s",
+      "tbt": "60 ms",
       "cls": "0"
     },
     "desktop": {
@@ -25,8 +25,8 @@
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "fcp": "0.4 s",
-      "lcp": "0.5 s",
+      "fcp": "0.3 s",
+      "lcp": "0.4 s",
       "tbt": "0 ms",
       "cls": "0"
     },
@@ -39,8 +39,8 @@
       "bestPractices": 100,
       "seo": 100,
       "fcp": "1.5 s",
-      "lcp": "2.2 s",
-      "tbt": "30 ms",
+      "lcp": "2.3 s",
+      "tbt": "40 ms",
       "cls": "0.006"
     },
     "desktopWithIntro": {
@@ -127,7 +127,7 @@
       "label": "Performance",
       "value": 99,
       "max": 100,
-      "detail": "Lighthouse 12.8.2 performance on the real page: mobile 99 (FCP 1.4 s, LCP 1.9 s, CLS 0) / desktop 100; with the intro playing: mobile 98 (CLS 0.006) / desktop 100"
+      "detail": "Lighthouse 12.8.2 performance on the real page: mobile 99 (FCP 1.5 s, LCP 2.1 s, CLS 0) / desktop 100; with the intro playing: mobile 98 (CLS 0.006) / desktop 100"
     },
     {
       "id": "a11y",

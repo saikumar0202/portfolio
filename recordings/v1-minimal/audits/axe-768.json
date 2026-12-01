@@ -13,8 +13,8 @@
   "orientationAngle": 0,
   "orientationType": "landscape-primary"
  },
- "timestamp": "2026-11-30T21:29:56.993Z",
- "url": "http://localhost:37075/?intro=off",
+ "timestamp": "2026-12-01T04:19:00.433Z",
+ "url": "http://localhost:33545/?intro=off",
  "toolOptions": {
   "runOnly": {
    "type": "tag",
@@ -4161,7 +4161,7 @@
          ]
         },
         {
-         "html": "<h3 class=\"row__title\">Full-Stack Developer (MTS4) <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
+         "html": "<h3 class=\"row__title\">Member of Technical Staff 4 <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
          "target": [
           ".timeline__item.row:nth-child(1) > .timeline__body > .row__title"
          ]
@@ -4806,7 +4806,7 @@
      "all": [],
      "none": [],
      "impact": null,
-     "html": "<h3 class=\"row__title\">Full-Stack Developer (MTS4) <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
+     "html": "<h3 class=\"row__title\">Member of Technical Staff 4 <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
      "target": [
       ".timeline__item.row:nth-child(1) > .timeline__body > .row__title"
      ]
@@ -5326,7 +5326,7 @@
      "all": [],
      "none": [],
      "impact": null,
-     "html": "<h3 class=\"row__title\">Full-Stack Developer (MTS4) <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
+     "html": "<h3 class=\"row__title\">Member of Technical Staff 4 <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
      "target": [
       ".timeline__item.row:nth-child(1) > .timeline__body > .row__title"
      ]
@@ -9299,7 +9299,7 @@
      "all": [],
      "none": [],
      "impact": null,
-     "html": "<h3 class=\"row__title\">Full-Stack Developer (MTS4) <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
+     "html": "<h3 class=\"row__title\">Member of Technical Staff 4 <span class=\"muted-strong\">· ThoughtSpot</span></h3>",
      "target": [
       ".timeline__item.row:nth-child(1) > .timeline__body > .row__title"
      ]
