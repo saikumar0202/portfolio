@@ -39,7 +39,7 @@ export type Job = {
 export const experience: Job[] = [
   {
     dates: 'Nov 2024 — Aug 2026',
-    role: 'Full-Stack Developer (MTS4)',
+    role: 'Member of Technical Staff 4',
     company: 'ThoughtSpot',
     summary: 'Built the frontend for SpotBuild, an AI platform that generates ThoughtSpot Embedded apps from natural-language prompts.',
     points: [

@@ -166,8 +166,9 @@ simultaneous), plus the review comments, which are shown at their screen width r
 order. The scaffold commit (before the run's start) is setup and not replayed. The cost is shown as
 the sub-agents' measured cost plus the orchestrator's estimated share, with cache reads separate.
 `recordings/v1-minimal/how-built.json` ("How I built this") may use `{{cost}}`, `{{cachePct}}`,
-`{{scoresSource}}` and `{{realTime}}`; its `_needsSaiConfirmation` list (not shown) names the
-sentences Sai still has to confirm. The script runs
+`{{scoresSource}}` and `{{realTime}}`; its `_needsSaiConfirmation` list names
+sentences Sai still has to confirm, and the converter refuses to write while it is not empty. Cost
+figures appear only in the Details panel (sub-agents measured + orchestrator estimate). The script runs
 `checkMotion` on the run and refuses to write a log that breaks the motion rules. The roster,
 choreography and motion rules shared with `scripts/make-placeholder-log.mjs` live in
 `scripts/lib/placeholder.mjs`.

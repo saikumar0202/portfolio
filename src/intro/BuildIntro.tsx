@@ -189,7 +189,7 @@ export default function BuildIntro({ onClose, reducedMotion }: Props) {
         </p>
         {/* Always visible, every width: what this is and how much it is sped up. */}
         <p className="bi-prov">
-          <span className={`bi-badge ${simulated ? 'is-sim' : ''}`} title={provenance.note}>
+          <span className={`bi-badge ${simulated ? 'is-sim' : ''}`}>
             <span className="bi-badge__long">{provenance.label}</span>
             <span className="bi-badge__short">{provenance.shortLabel ?? (simulated ? 'Simulated' : 'Real run')}</span>
           </span>

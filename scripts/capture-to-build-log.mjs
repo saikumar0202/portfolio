@@ -485,6 +485,12 @@ const fill = (x) => x.replace(/\{\{(\w+)\}\}/g, (_, k) => {
   return v
 })
 const hb = read('how-built.json')
+// Sentences about Sai that he has not confirmed must not ship: list them in _needsSaiConfirmation
+// while drafting, and the converter refuses to write until the list is empty.
+if (hb._needsSaiConfirmation?.length) {
+  console.error(`refusing to write: how-built.json has ${hb._needsSaiConfirmation.length} sentence(s) awaiting Sai's confirmation:\n  ${hb._needsSaiConfirmation.join('\n  ')}`)
+  process.exit(1)
+}
 const howBuilt = { title: fill(hb.title), intro: fill(hb.intro), steps: hb.steps.map((st) => ({ title: fill(st.title), body: fill(st.body) })) }
 const log = {
   schemaVersion: 1,

@@ -1,15 +1,12 @@
 {
-  "_needsSaiConfirmation": [
-    "steps[4]: 'I reviewed the result' — the capture only shows the orchestrator handing it over ('Sai reviews and merges'); Sai to confirm he reviewed it.",
-    "steps[4]: 'On real work, my practice is ...' — a statement about Sai's normal process, not something this run shows; Sai to confirm the wording."
-  ],
+  "_needsSaiConfirmation": [],
   "title": "How I built this",
-  "intro": "This replay is a real run, recorded on 30 Nov 2026: one orchestrator and eleven agents rebuilt a sandbox copy of this page in {{realTime}}, for {{cost}}. The copy was not merged. The page you are about to see is the real site's code base; the construction you watched is drawn over it.",
+  "intro": "This replay is a real run, recorded on 30 Nov 2026: one orchestrator and eleven agents rebuilt a sandbox copy of this page in {{realTime}}. The copy was not merged. The page you are about to see is the real site's code base; the construction you watched is drawn over it.",
   "steps": [
     { "title": "Plan", "body": "The orchestrator (Claude Opus 5.5) read the Minimal brief — content first, quiet motion, fast first paint — split the page into 7 sections and wrote a shared contract: the design-token names and the few shared class names every builder may use." },
     { "title": "Build in parallel", "body": "Seven builder agents (Claude Sonnet 5.5), one per section, wrote their React + TypeScript component from the same content file and a screenshot of the live section, type-checked it and committed it. The projects builder's screenshot came out blank (the live page reveals sections on scroll), so it worked from the plan and the content file alone. A style agent wrote the tokens and shared styles at the same time. All eight pieces landed within about 20 seconds of each other." },
     { "title": "Review at three widths", "body": "Performance, accessibility and security reviewers checked the assembled copy at 1280, 768 and 375 px with real tools: Lighthouse, axe-core, Playwright and npm audit. Accessibility found nothing. Performance and security found 4 issues, mostly the same root cause: fonts loaded from Google, which blocked the first paint and sent visitors to a third party." },
     { "title": "Rework loop", "body": "The orchestrator sent each finding to the agent that owned the code. The style agent self-hosted the fonts and trimmed the weights it loads, removing weight 600, which the experience section's role line still uses; none of the reviewers caught that. The hero builder served a smaller WebP photo. The reviewers re-ran their checks and closed all 4 findings; the task board left the two reworked pieces in review, and the replay shows them that way. Re-checking also showed mobile Lighthouse dropping from 99 to 97, which was logged as a follow-up rather than hidden." },
-    { "title": "What happened to the copy", "body": "The agents built a sandbox copy and handed it over; I reviewed the result, and nothing from it was merged into this site. On real work, my practice is that agents work on a branch and I read the diff, check the numbers and merge it myself. The scores at the end are a measurement of the real site ({{scoresSource}}), not of the agents' copy." }
+    { "title": "What happened to the copy", "body": "The agents built a sandbox copy and handed it over, and nothing from it was merged into this site. The scores at the end are a measurement of the real site ({{scoresSource}}), not of the agents' copy." }
   ]
 }
